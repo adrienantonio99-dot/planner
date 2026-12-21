@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D0F14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dual Planner">
+<title>Dual Planner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="claude:search" content="Agenda personnel et professionnel sur mobile : planning perso en violet, planning pro en bleu et vue combinée de la semaine. On ajoute des événements en tapant une phrase naturelle, on suit ses tâches, ses congés et RTT, et l'appli détecte les conflits d'horaires. Interface sombre façon application de calendrier, comme Google Agenda ou Fantastical.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237C5CFF'/%3E%3Cstop offset='1' stop-color='%232F7BFF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='14' y='18' width='16' height='30' rx='4' fill='white'/%3E%3Crect x='34' y='18' width='16' height='30' rx='4' fill='white' opacity='.6'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink-mix:#fff;
+  --perso:#7C5CFF;--pro:#2F7BFF;--ok:#22C55E;--warn:#F59E0B;--danger:#EF4444;
+  --bg:#0D0F14;--card:#151821;--card2:#1D212D;--line:#232838;--text:#E8EAF0;--muted:#9AA0B2;
+  --r:22px;--shadow:0 10px 30px rgba(0,0,0,.35);
+}
+:root.light{--ink-mix:#000;--warn:#B45309;--danger:#DC2626;--ok:#15803D;--bg:#F5F6FA;--card:#FFFFFF;--card2:#EEF0F6;--line:#E6E8F0;--text:#151821;--muted:#636A7E;--shadow:0 10px 30px rgba(20,24,40,.10)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Inter",sans-serif}
+body{min-height:100dvh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,select,textarea{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--perso)}
+input[type=date],input[type=time]{color-scheme:dark}
+:root.light input[type=date],:root.light input[type=time]{color-scheme:light}
+.app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 18px 130px}
+h1{font-size:27px;line-height:1.15;letter-spacing:-.5px;margin:0}
+h2{font-size:17px;margin:18px 0 8px;display:flex;align-items:center;gap:8px}
+h2 .act{margin-left:auto;font-size:14px;color:color-mix(in srgb,var(--perso) 72%,var(--ink-mix));font-weight:600;min-height:44px;padding:0 6px;display:inline-flex;align-items:center}
+.ink{color:color-mix(in srgb,var(--acc,var(--perso)) 72%,var(--ink-mix))}
+.muted{color:var(--muted)} .small{font-size:12.5px} .lbl{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.3px;margin:14px 0 6px;text-transform:none}
+.row{display:flex;align-items:center;gap:10px} .grow{flex:1;min-width:0} .wrap{flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.stack>*+*{margin-top:10px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.icon-btn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
+.icon-btn:active{background:var(--card2)}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Header */
+.hello .date{color:var(--muted);font-weight:600;font-size:13px}
+.quick{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:20px;padding:15px 16px;margin:14px 0;color:var(--muted);width:100%;text-align:left}
+.hero{border-radius:26px;padding:20px;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--perso) 80%,#000),color-mix(in srgb,var(--pro) 80%,#000));box-shadow:var(--shadow)}
+.hero .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.hero .stat{background:rgba(255,255,255,.16);border-radius:16px;padding:11px 12px}
+.hero .stat b{font-size:22px;display:block;line-height:1.1}
+.bar{height:8px;border-radius:99px;overflow:hidden;display:flex;background:rgba(255,255,255,.2)}
+/* Segmented */
+.seg{display:flex;gap:4px;background:var(--card2);padding:4px;border-radius:16px}
+.seg button{flex:1;min-height:44px;padding:9px 4px;border-radius:12px;font-weight:600;font-size:14px;color:var(--muted);transition:.2s}
+.seg button.on{background:var(--card);color:color-mix(in srgb,var(--acc,var(--perso)) 72%,var(--ink-mix));box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chip{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);font-size:13.5px;font-weight:500;white-space:nowrap;transition:.15s}
+.chip.on{background:color-mix(in srgb,var(--acc,var(--perso)) 18%,transparent);border-color:transparent;color:color-mix(in srgb,var(--acc,var(--perso)) 72%,var(--ink-mix));font-weight:600}
+/* Event card */
+.ev{display:flex;align-items:stretch;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;width:100%;text-align:left;transition:transform .12s}
+.ev:active{transform:scale(.985)}
+.ev .accent{width:4px;border-radius:4px;flex:none}
+.ev .time{width:52px;flex:none} .ev .time b{display:block;font-size:14px}
+.ev .title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev.done{opacity:.55} .ev.done .title{text-decoration:line-through}
+.ev.conflict{border-color:color-mix(in srgb,var(--danger) 70%,transparent)}
+.task{display:flex;align-items:center;gap:12px;padding:9px 6px;border-radius:14px;width:100%;text-align:left}
+.task .chk{width:44px;height:44px;margin:-10px -8px -10px -10px;flex:none;display:grid;place-items:center}
+.task .grow{min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.catx{width:40px;height:44px;margin:-8px -12px -8px -6px;display:grid;place-items:center;opacity:.7}
+.task .ring{width:24px;height:24px;border-radius:50%;border:2px solid var(--acc);display:grid;place-items:center}
+.task.done .ring{background:var(--ok);border-color:var(--ok)}
+.task.done .t{text-decoration:line-through;color:var(--muted)}
+.conf{display:flex;gap:10px;padding:12px;border-radius:16px;background:color-mix(in srgb,var(--c) 10%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.conf b{color:var(--c);font-size:13px}
+.empty{text-align:center;color:var(--muted);padding:24px 8px}
+.mini{border-radius:20px;padding:14px;background:color-mix(in srgb,var(--c) 10%,transparent)}
+.mini .h{display:flex;align-items:center;gap:6px;color:color-mix(in srgb,var(--c) 72%,var(--ink-mix));font-weight:600;font-size:13px;margin-bottom:6px}
+.slot{min-height:44px;display:inline-flex;align-items:center;padding:7px 12px;border-radius:12px;background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok);font-weight:600;font-size:13px;white-space:nowrap}
+/* Calendars */
+.period{display:flex;align-items:center;gap:4px;margin:6px 0}
+.period .t{flex:1;font-size:18px;font-weight:600;min-height:44px}
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.month .wd{font-size:12px;color:var(--muted);font-weight:600;padding:4px 0}
+.month button{aspect-ratio:1/.95;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px}
+.month button.out{color:color-mix(in srgb,var(--muted) 45%,transparent)}
+.month button.today{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.month button.sel{background:color-mix(in srgb,var(--acc) 82%,#000);color:#fff;font-weight:700}
+.dots{display:flex;gap:2px;height:5px} .dots i{width:5px;height:5px;border-radius:50%;background:var(--acc)} .sel .dots i{background:#fff}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.week button{border-radius:16px;background:var(--card2);padding:9px 0;display:flex;flex-direction:column;align-items:center}
+.week button small{font-size:12px;color:var(--muted)} .week button b{font-size:17px}
+.week button.sel{background:color-mix(in srgb,var(--acc) 82%,#000);color:#fff} .week button.sel small{color:rgba(255,255,255,.85)}
+.week button.today:not(.sel) b{color:var(--acc)}
+/* Time grid */
+.grid-head{display:grid;margin-left:38px;text-align:center;font-size:12px;color:var(--muted)}
+.grid-head b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:var(--text);font-size:13px}
+.grid-head b.today{background:color-mix(in srgb,var(--perso) 82%,#000);color:#fff}
+.grid-wrap{overflow-y:auto;border-radius:16px;position:relative}
+.grid{position:relative;margin-left:38px}
+.hour{position:absolute;left:-38px;right:0;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.hour span{position:absolute;top:-8px;left:0;width:34px;background:var(--bg)}
+.col{position:absolute;top:0;bottom:0}
+.blk{position:absolute;border-radius:8px;overflow:hidden;padding:3px 4px 3px 7px;font-size:12px;font-weight:600;line-height:1.2;cursor:pointer}
+.blk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c)}
+.blk.conflict{outline:2px solid var(--danger);outline-offset:-1px}
+.blk .warn{position:absolute;right:2px;bottom:2px;color:var(--danger)}
+.free{position:absolute;border-radius:8px;background:color-mix(in srgb,var(--ok) 6%,transparent);pointer-events:none}
+.now{position:absolute;height:2px;background:var(--danger);pointer-events:none}
+/* Nav + FAB */
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);z-index:20}
+nav.bottom .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.bottom button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;min-height:48px;font-weight:600;color:var(--muted);padding:6px 0}
+nav.bottom button .ic{padding:4px 16px;border-radius:99px;transition:.2s}
+nav.bottom button.on{color:color-mix(in srgb,var(--acc) 72%,var(--ink-mix))} nav.bottom button.on .ic{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.fab{position:fixed;right:max(18px,calc(50vw - 262px));bottom:calc(env(safe-area-inset-bottom) + 84px);width:58px;height:58px;border-radius:20px;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:var(--shadow);z-index:21}
+.switch::before{content:"";position:absolute;inset:-8px -4px}
+.fab svg{width:26px;height:26px}
+/* Sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40;opacity:0;transition:opacity .2s}
+.scrim.show{opacity:1}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92dvh;overflow-y:auto;background:var(--card);border-radius:28px 28px 0 0;z-index:41;padding:10px 20px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1);max-width:600px;margin:0 auto}
+.sheet.show{transform:none}
+.sheet .grab{width:40px;height:4px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:16px;font-weight:600;width:100%}
+.btn.primary{background:color-mix(in srgb,var(--acc) 85%,#000);color:#fff} .btn.primary:disabled{opacity:.4}
+.btn.ghost{border:1px solid var(--line)}
+.btn.danger{color:var(--danger)}
+.row>input,.row>select{flex:1;min-width:0}
+.valbtn{background:var(--card2);border-radius:14px;padding:12px 14px;text-align:center}
+.valbtn.missing{background:color-mix(in srgb,var(--warn) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 60%,transparent);color:var(--warn)}
+.preview{border-radius:22px;padding:16px;border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(135deg,var(--perso),var(--pro)) border-box}
+.swatch{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px}
+.swatch.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--text)}
+.switch{position:relative;width:52px;height:32px;border-radius:99px;background:var(--card2);border:1px solid var(--line);flex:none;transition:.2s}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:.2s}
+.switch.on{background:var(--perso);border-color:var(--perso)} .switch.on::after{left:24px;background:#fff}
+.toast button{color:inherit;font-weight:700;text-decoration:underline;margin-left:12px;min-height:44px;padding:0 6px}
+.toast{display:flex;align-items:center;justify-content:space-between;gap:8px;width:min(360px,92vw);position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 160px);transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:11px 18px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw}
+.toast.show.act{pointer-events:auto}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.bars{display:flex;align-items:flex-end;gap:8px;height:130px}
+.bars>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.bars i{display:block;width:100%;border-radius:8px;background:var(--pro)}
+:focus-visible{outline:2px solid color-mix(in srgb,var(--perso) 70%,var(--ink-mix));outline-offset:2px;border-radius:12px}
+.fade{animation:fade .25s ease}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<nav class="bottom" aria-label="Navigation principale"><div class="in" id="nav"></div></nav>
+<button class="fab" id="fab" onclick="A.fab()" aria-label="Ajouter"></button>
+<div id="sheetHost"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+// ====================================================================
+//  Dual Planner — cœur logique (sans DOM) : dates, moteur de saisie,
+//  récurrences, conflits, créneaux libres, statistiques, habitudes.
+// ====================================================================
+const DP = (() => {
+  // ---------------------------------------------------------- Dates
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  const addDays = (s, n) => { const d = fromIso(s); d.setDate(d.getDate() + n); return iso(d); };
+  const addMonths = (s, n) => { const d = fromIso(s); const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); return iso(d); };
+  const dow = s => { const w = fromIso(s).getDay(); return w === 0 ? 7 : w; }; // ISO 1=lundi
+  const diffDays = (a, b) => Math.round((fromIso(b) - fromIso(a)) / 86400000);
+  const todayIso = () => iso(new Date());
+  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const nextOrSame = (s, wd) => addDays(s, (wd - dow(s) + 7) % 7);
+  const nextStrict = (s, wd) => addDays(s, ((wd - dow(s) + 7) % 7) || 7);
+  const weekStart = (s, first) => addDays(s, -((dow(s) - first + 7) % 7));
+
+  const fmt = m => { m = Math.max(0, Math.min(1440, m)); const h = Math.floor(m / 60), mm = m % 60; return mm ? `${h}h${pad(mm)}` : `${h}h`; };
+  const dur = m => { const h = Math.floor(m / 60), mm = m % 60; return !h ? `${mm} min` : !mm ? `${h} h` : `${h} h ${pad(mm)}`; };
+  const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
+  const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const fullDate = s => { const d = fromIso(s); return cap(`${JOURS[dow(s) - 1]} ${d.getDate()} ${MOIS[d.getMonth()]}`); };
+  const MOIS_C = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const shortDate = s => { const d = fromIso(s); return cap(`${JOURS[dow(s) - 1].slice(0, 3)}. ${d.getDate()} ${MOIS_C[d.getMonth()]}`); };
+  const monthTitle = s => { const d = fromIso(s); return cap(`${MOIS[d.getMonth()]} ${d.getFullYear()}`); };
+  const relLabel = (s, t) => s === t ? "Aujourd'hui" : s === addDays(t, 1) ? 'Demain' : s === addDays(t, -1) ? 'Hier' : shortDate(s);
+
+  // ---------------------------------------------------------- Lexique
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/\p{Mn}+/gu, '').replace(/’/g, "'");
+  const WD = { lundi: 1, mardi: 2, mercredi: 3, jeudi: 4, vendredi: 5, samedi: 6, dimanche: 7 };
+  const MONTHS = { janvier: 1, fevrier: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, aout: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12,
+    janv: 1, fevr: 2, fev: 2, avr: 4, juil: 7, sept: 9, oct: 10, nov: 11, dec: 12 };
+  const NUM = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30 };
+  const PRO = ['travail', 'travaille', 'travailler', 'bosse', 'bosser', 'boulot', 'taf', 'reunion', 'meeting', 'client', 'clients', 'projet', 'rapport', 'presentation', 'visio', 'call', 'conference', 'bureau', 'collegue', 'collegues', 'manager', 'entretien', 'deadline', 'echeance', 'livrable', 'pro', 'professionnel', 'professionnelle', 'seminaire', 'formation', 'point hebdo', 'standup', 'sprint', 'facture', 'devis'];
+  const PERSO = ['perso', 'personnel', 'personnelle', 'foot', 'football', 'sport', 'gym', 'salle de sport', 'muscu', 'courses', 'dentiste', 'medecin', 'docteur', 'kine', 'anniversaire', 'famille', 'amis', 'copains', 'diner', 'dejeuner', 'resto', 'restaurant', 'cine', 'cinema', 'concert', 'piscine', 'running', 'footing', 'yoga', 'tennis', 'basket', 'match', 'entrainement', 'apero', 'soiree', 'vacances', 'coiffeur', 'maman', 'papa', 'enfants', 'menage', 'lessive', 'jardin', 'velo', 'balade', 'lecture', 'jeux', 'veterinaire', 'pharmacie'];
+  const CATS = [
+    ['Santé', ['dentiste', 'medecin', 'docteur', 'kine', 'ophtalmo', 'osteo', 'pharmacie', 'hopital', 'analyse', 'vaccin']],
+    ['Sport', ['foot', 'football', 'sport', 'gym', 'salle de sport', 'muscu', 'piscine', 'running', 'footing', 'yoga', 'tennis', 'basket', 'match', 'entrainement', 'velo', 'natation', 'boxe', 'course a pied', 'padel']],
+    ['Courses', ['courses', 'supermarche', 'marche', 'acheter', 'achats']],
+    ['Social', ['anniversaire', 'diner', 'dejeuner', 'resto', 'restaurant', 'apero', 'soiree', 'amis', 'copains', 'fete']],
+    ['Famille', ['famille', 'maman', 'papa', 'enfants', 'parents', 'mamie', 'papi', 'ecole']],
+    ['Loisirs', ['cine', 'cinema', 'concert', 'lecture', 'jeux', 'balade', 'musee', 'theatre', 'vacances']],
+    ['Administratif', ['banque', 'impots', 'mairie', 'papiers', 'assurance', 'notaire', 'prefecture', 'administratif']],
+    ['Réunion', ['reunion', 'meeting', 'visio', 'call', 'conference', 'point hebdo', 'standup']],
+    ['Client', ['client', 'clients', 'devis', 'facture']],
+    ['Formation', ['formation', 'seminaire', 'atelier']],
+    ['Échéance', ['deadline', 'echeance', 'livrable', 'rendre', 'rendu']],
+    ['Projet', ['projet', 'sprint']],
+    ['Travail', ['travail', 'travaille', 'travailler', 'bosse', 'bosser', 'boulot', 'taf', 'bureau']]
+  ];
+  const DEF_DUR = { Sport: 90, 'Santé': 45, Courses: 60, Social: 120, 'Réunion': 60, Loisirs: 120, Formation: 180 };
+  const TASK_START = ['penser a', 'ne pas oublier', "n'oublie pas", 'rappel', 'todo', 'a faire', 'tache', 'il faut', 'faut que je'];
+  const TASK_VERBS = ['acheter', 'appeler', 'envoyer', 'payer', 'reserver', 'preparer', 'finir', 'terminer', 'rendre', 'ecrire', 'repondre', 'imprimer', 'commander', 'ranger', 'nettoyer', 'reparer', 'verifier', 'relire'];
+  const STOP = new Set(['je', 'j', 'on', 'nous', 'il', 'y', 'a', 'au', 'aux', 'le', 'la', 'les', 'l', 'de', 'du', 'des', 'd', 'pour', 'vers', 'et', 'en', 'ce', 'cette', 'un', 'une', 'avec', 'chez', 'dans', 'sur', 'jusqu', 'entre', '-', 'ai']);
+
+  // Scanner : consomme les zones reconnues (remplacées par des espaces).
+  class Scanner {
+    constructor(n) { this.chars = n.split(''); this.used = new Array(n.length).fill(false); this.pendingPeriod = null; }
+    get text() { return this.chars.join(''); }
+    take(pattern) {
+      const re = new RegExp(`(?<![\\p{L}\\d'-])(?:${pattern})(?![\\p{L}\\d])`, 'u');
+      const m = re.exec(this.text);
+      if (!m || !m[0].trim()) return null;
+      for (let i = m.index; i < m.index + m[0].length; i++) { this.used[i] = true; this.chars[i] = ' '; }
+      return m;
+    }
+    takeAll(p) { while (this.take(p)) { /* boucle */ } }
+    remainingTitle(original) {
+      const src = original.length === this.used.length ? original : this.text;
+      let s = '';
+      for (let i = 0; i < src.length; i++) s += this.used[i] ? ' ' : src[i];
+      let t = s.replace(/[,;:!?.]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+      const isStop = w => { const n = norm(w).replace(/^['-]+|['-]+$/g, ''); return STOP.has(n) || (norm(w).endsWith("'") && STOP.has(norm(w).slice(0, -1))); };
+      while (t.length && isStop(t[t.length - 1])) t.pop();
+      while (t.length && isStop(t[0]) && !(t.length > 1 && norm(t[0]) === 'je')) t.shift();
+      if (t.length && norm(t[0]).startsWith("j'")) { const rest = t[0].slice(2); t = ['ai', ''].includes(norm(rest)) ? t.slice(1) : [rest, ...t.slice(1)]; }
+      if (t.length > 1 && norm(t[0]) === 'je' && !['travaille', 'bosse'].includes(norm(t[1]))) t.shift();
+      if (t.length > 1 && ['ai', "j'ai"].includes(norm(t[0]))) t.shift();
+      return t.join(' ');
+    }
+  }
+
+  const toMin = (h, m) => { const hh = +h, mm = m ? +m : 0; if (isNaN(hh) || hh > 24 || mm > 59) return null; return Math.min(1440, hh * 60 + mm); };
+  function buildDate(today, day, month, year, rollMonth) {
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const safe = (y, mo) => { const d = new Date(y, mo - 1, day, 12); return d.getMonth() === mo - 1 ? iso(d) : null; };
+    const t = fromIso(today);
+    if (year) return safe(year, month);
+    let d = safe(t.getFullYear(), month); if (!d) return null;
+    if (d < today) {
+      if (rollMonth) { const nm = fromIso(addMonths(iso(new Date(t.getFullYear(), t.getMonth(), 1, 12)), 1)); d = safe(nm.getFullYear(), nm.getMonth() + 1); }
+      else d = safe(t.getFullYear() + 1, month);
+    }
+    return d;
+  }
+  /** Fin d'une période : même année que le début, ou l'année suivante si elle tombe avant. */
+  function rangeEnd(startIso, day, month, year) {
+    const y0 = year || +startIso.slice(0, 4);
+    const mk = y => { const d = new Date(y, month - 1, day, 12); return d.getMonth() === month - 1 ? iso(d) : null; };
+    let e = mk(y0); if (e && e < startIso && !year) e = mk(y0 + 1);
+    return e;
+  }
+  const habitKey = t => norm(t).replace(/[^a-z0-9 ]/g, ' ').trim().replace(/\s+/g, ' ');
+
+  /** Moteur de saisie intelligente : phrase -> événement/tâche. 100 % local. */
+  function parse(input, today, habits = {}, knownCats = []) {
+    const original = input.trim().normalize('NFC').replace(/’/g, "'");
+    const n = norm(original);
+    const s = new Scanner(n);
+    const rec = [];
+    const wd = Object.keys(WD).join('|');
+    let recurrence = 'NONE', recDay = null, m;
+    const monthAlt = Object.keys(MONTHS).sort((a, b) => b.length - a.length).join('|');
+
+    // Congés / absences sur une période ("congés du 24 au 31 décembre", "vacances du 2/01 au 9/01"…)
+    const isLeave = /\b(conges?|vacances|rtt|absente?|absence|arret\s+(?:maladie|de\s+travail)|ferie|pont|repos|recup(?:eration)?)\b/.test(n);
+    let leaveStart = null, leaveEnd = null, leaveDays = null;
+    if (isLeave) {
+      if ((m = s.take(`du\\s+(\\d{1,2})(?:er)?(?:\\s+(${monthAlt}))?(?:\\s+(\\d{4}))?\\s+au\\s+(\\d{1,2})(?:er)?\\s+(${monthAlt})(?:\\s+(\\d{4}))?`))) {
+        const m2 = MONTHS[m[5]], m1 = m[2] ? MONTHS[m[2]] : m2;
+        leaveStart = buildDate(today, +m[1], m1, m[3] ? +m[3] : null);
+        leaveEnd = leaveStart && rangeEnd(leaveStart, +m[4], m2, m[6] ? +m[6] : null); rec.push(m[0]);
+      } else if ((m = s.take('du\\s+(\\d{1,2})[/.](\\d{1,2})(?:[/.](\\d{2,4}))?\\s+au\\s+(\\d{1,2})[/.](\\d{1,2})(?:[/.](\\d{2,4}))?'))) {
+        const y = v => v ? (+v < 100 ? 2000 + +v : +v) : null;
+        leaveStart = buildDate(today, +m[1], +m[2], y(m[3]));
+        leaveEnd = leaveStart && rangeEnd(leaveStart, +m[4], +m[5], y(m[6])); rec.push(m[0]);
+      } else if ((m = s.take(`du\\s+(${wd})(\\s+prochain)?\\s+au\\s+(${wd})(\\s+prochain)?`))) {
+        leaveStart = m[2] ? nextStrict(today, WD[m[1]]) : nextOrSame(today, WD[m[1]]);
+        leaveEnd = nextOrSame(leaveStart, WD[m[3]]); rec.push(m[0]);
+      } else if ((m = s.take('(?:toute\\s+)?(?:la\\s+)?semaine\\s+prochaine'))) {
+        leaveStart = nextStrict(today, 1); leaveEnd = addDays(leaveStart, 6); rec.push(m[0]);
+      } else if ((m = s.take('(?:toute\\s+)?cette\\s+semaine'))) {
+        leaveStart = today; leaveEnd = addDays(weekStart(today, 1), 6); rec.push(m[0]);
+      }
+      if (!leaveEnd && (m = s.take(`jusqu'(?:au|a)\\s+(?:(${wd})|(?:le\\s+)?(\\d{1,2})(?:er)?(?:\\s+(${monthAlt})|[/.](\\d{1,2}))?)`))) {
+        const base = today;
+        leaveEnd = m[1] ? nextOrSame(base, WD[m[1]]) : buildDate(today, +m[2], m[3] ? MONTHS[m[3]] : m[4] ? +m[4] : fromIso(today).getMonth() + 1, null, !m[3] && !m[4]);
+        rec.push(m[0]);
+      }
+      if ((m = s.take('(?:pendant|durant|pour)\\s+(\\d{1,2}|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze)\\s+(jours?|semaines?)'))) {
+        const k = /^\d+$/.test(m[1]) ? +m[1] : (NUM[m[1]] || 1); leaveDays = m[2].startsWith('sem') ? 7 * k : k; rec.push(m[0]);
+      }
+    }
+
+    if ((m = s.take(`(?:un|une)\\s+(${wd})\\s+sur\\s+deux`))) { recurrence = 'BIWEEKLY'; recDay = WD[m[1]]; rec.push(m[0]); }
+    if (recurrence === 'NONE' && (m = s.take('(?:toutes\\s+les\\s+deux|toutes\\s+les\\s+2)\\s+semaines'))) { recurrence = 'BIWEEKLY'; rec.push(m[0]); }
+    if (recurrence === 'NONE' && (m = s.take(`(?:tous\\s+les|chaque)\\s+(${wd})s?`))) { recurrence = 'WEEKLY'; recDay = WD[m[1]]; rec.push(m[0]); }
+    if (recurrence === 'NONE' && (m = s.take('du\\s+lundi\\s+au\\s+vendredi|en\\s+semaine|tous\\s+les\\s+jours\\s+de\\s+la\\s+semaine|les\\s+jours\\s+ouvres'))) { recurrence = 'WEEKDAYS'; rec.push(m[0]); }
+    if (recurrence === 'NONE' && (m = s.take('tous\\s+les\\s+jours|chaque\\s+jour|quotidiennement|tous\\s+les\\s+matins|tous\\s+les\\s+soirs'))) {
+      recurrence = 'DAILY'; rec.push(m[0]);
+      if (m[0].includes('matin')) s.pendingPeriod = 540; if (m[0].includes('soir')) s.pendingPeriod = 1140;
+    }
+    if (recurrence === 'NONE' && (m = s.take('toutes\\s+les\\s+semaines|chaque\\s+semaine|hebdomadaire'))) { recurrence = 'WEEKLY'; rec.push(m[0]); }
+    if (recurrence === 'NONE' && (m = s.take('tous\\s+les\\s+mois|chaque\\s+mois|mensuel(?:le)?'))) { recurrence = 'MONTHLY'; rec.push(m[0]); }
+
+    // Exceptions : "tous les mercredis sauf le 25 décembre (et le 1er janvier)"
+    const exceptions = [];
+    if (recurrence !== 'NONE' || isLeave) {
+      while ((m = s.take(`(?:sauf|excepte|hors)\\s+(?:le\\s+)?(\\d{1,2})(?:er)?(?:\\s+(${monthAlt}))?|et\\s+(?:le\\s+)?(\\d{1,2})(?:er)?(?:\\s+(${monthAlt}))?(?=.*(?:sauf|excepte))|(?<=\\s)et\\s+(?:le\\s+)?(\\d{1,2})(?:er)?\\s+(${monthAlt})`))) {
+        const day = +(m[1] || m[3] || m[5]), mo = m[2] || m[4] || m[6];
+        const dt = buildDate(today, day, mo ? MONTHS[mo] : fromIso(today).getMonth() + 1, null, !mo);
+        if (dt) { exceptions.push(dt); rec.push(m[0].trim()); }
+      }
+    }
+
+    let duration = null;
+    if ((m = s.take('(?:pendant|durant|pour)\\s+(\\d{1,2})\\s*h(?:eures?)?\\s*(\\d{1,2})?(?:\\s*min(?:utes?)?)?'))) { duration = +m[1] * 60 + (+m[2] || 0); rec.push(m[0]); }
+    if (duration == null && (m = s.take('(?:pendant|durant|pour)\\s+(\\d{1,3})\\s*(?:min|minutes|mn)'))) { duration = +m[1]; rec.push(m[0]); }
+    if (duration == null && (m = s.take('(?:pendant|durant|pour)\\s+(une|un|deux|trois|quatre)\\s+heures?(?:\\s+et\\s+demie)?'))) { duration = (NUM[m[1]] || 1) * 60 + (m[0].includes('demie') ? 30 : 0); rec.push(m[0]); }
+    if (duration == null && (m = s.take('(?:pendant|durant|pour)\\s+une\\s+demi[- ]heure'))) { duration = 30; rec.push(m[0]); }
+
+    const time = '(\\d{1,2})\\s*(?:h(?:eures?)?|:)\\s*(\\d{2})?';
+    let start = null, end = null;
+    if ((m = s.take(`(?:de|entre|des)?\\s*${time}\\s*(?:a|-|–|et|jusqu'a)\\s*${time}`))) {
+      const a = toMin(m[1], m[2]), b = toMin(m[3], m[4]); if (a != null && b != null) { start = a; end = b; rec.push(m[0].trim()); }
+    }
+    if (start == null && (m = s.take(`(?:a|vers|des|pour|aux\\s+alentours\\s+de)?\\s*${time}`))) { const v = toMin(m[1], m[2]); if (v != null) { start = v; rec.push(m[0].trim()); } }
+    const afternoon = s.take("(?:dans\\s+l'|l'|en\\s+|cet\\s+)?apres[- ]?midi|aprem");
+    if (start == null && s.take('(?:a|vers)?\\s*midi')) { start = 720; rec.push('midi'); }
+    if (start == null && s.take('(?:a|vers)\\s+minuit')) { start = 0; rec.push('minuit'); }
+    if (end == null && start != null && (m = s.take(`jusqu'a\\s*${time}`))) { end = toMin(m[1], m[2]); rec.push(m[0]); }
+
+    let date = null, period = s.pendingPeriod;
+    const setPeriod = v => { if (period == null) period = v; };
+    if (s.take('ce\\s+soir')) { date = today; setPeriod(1140); rec.push('ce soir'); }
+    if (!date && s.take('ce\\s+matin')) { date = today; setPeriod(540); rec.push('ce matin'); }
+    if (!date && afternoon && afternoon[0].startsWith('cet')) { date = today; rec.push('cet après-midi'); }
+    if (afternoon) { setPeriod(840); rec.push('après-midi'); }
+    if (!date && s.take('cette\\s+nuit')) { date = today; setPeriod(1320); rec.push('cette nuit'); }
+    if (!date && s.take('apres[- ]demain')) { date = addDays(today, 2); rec.push('après-demain'); }
+    if (!date && s.take('demain')) { date = addDays(today, 1); rec.push('demain'); }
+    if (!date && s.take("aujourd'?hui")) { date = today; rec.push("aujourd'hui"); }
+    if (!date && (m = s.take('dans\\s+(\\d{1,3}|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze)\\s+(jours?|semaines?|mois)'))) {
+      const k = /^\d+$/.test(m[1]) ? +m[1] : (NUM[m[1]] || 1);
+      date = m[2].startsWith('jour') ? addDays(today, k) : m[2].startsWith('semaine') ? addDays(today, 7 * k) : addMonths(today, k);
+      rec.push(m[0]);
+    }
+    if (!date && (m = s.take('dans\\s+(?:une|1)\\s+quinzaine'))) { date = addDays(today, 15); rec.push(m[0]); }
+
+    if (!date && (m = s.take(`(?:le\\s+)?(\\d{1,2})(?:er)?\\s+(${monthAlt})\\.?(?:\\s+(\\d{4}))?`))) { date = buildDate(today, +m[1], MONTHS[m[2]], m[3] ? +m[3] : null); if (date) rec.push(m[0].trim()); }
+    if (!date && (m = s.take('(?:le\\s+)?(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{2,4}))?'))) {
+      let y = m[3] ? +m[3] : null; if (y && y < 100) y += 2000;
+      date = buildDate(today, +m[1], +m[2], y); if (date) rec.push(m[0].trim());
+    }
+
+    const nextWeek = !!s.take('(?:la\\s+)?semaine\\s+prochaine'); if (nextWeek) rec.push('la semaine prochaine');
+    if (!date && (m = s.take(`(?:le\\s+|ce\\s+)?(${wd})(\\s+prochain)?(?:\\s+de)?`))) {
+      const d = WD[m[1]];
+      date = nextWeek ? nextOrSame(nextStrict(today, 1), d) : m[2] ? nextStrict(today, d) : nextOrSame(today, d);
+      rec.push(m[0].trim());
+    }
+    if (!date && recDay) date = nextOrSame(today, recDay);
+    if (!date && nextWeek) date = nextStrict(today, 1);
+    if (!date && (m = s.take('(?:le\\s+)?mois\\s+prochain'))) { const t = fromIso(addMonths(today, 1)); t.setDate(1); date = iso(t); rec.push(m[0]); }
+    if (!date && (m = s.take('(?:ce\\s+)?(?:week[- ]?end|we)(?:\\s+prochain)?'))) { date = nextOrSame(today, 6); rec.push(m[0]); }
+    if (!date && (m = s.take('le\\s+(\\d{1,2})(?:er)?(?!\\s*(?:h|:|\\d))'))) { date = buildDate(today, +m[1], fromIso(today).getMonth() + 1, null, true); if (date) rec.push(m[0]); }
+    if (!date && (recurrence === 'DAILY' || recurrence === 'WEEKDAYS')) date = today;
+
+    if (s.take('(?:le\\s+|dans\\s+la\\s+|en\\s+)?matin(?:ee)?')) { setPeriod(540); rec.push('matin'); }
+    if (s.take('dans\\s+la\\s+soiree|en\\s+soiree|(?:le\\s+)?soir|du\\s+soir')) { setPeriod(1140); rec.push('soir'); }
+    if (s.take('(?:la\\s+)?nuit')) { setPeriod(1320); rec.push('nuit'); }
+    if (start != null && period != null && period >= 840 && start < 720) { start += 720; if (end != null && end < 720) end += 720; }
+
+    const words = new Set(n.split(/[^a-z0-9']+/).filter(Boolean));
+    const has = w => w.includes(' ') ? n.includes(w) : words.has(w);
+    const proScore = PRO.filter(has).length + (has('professionnel') || has('professionnelle') || has('pro') ? 3 : 0);
+    const persoScore = PERSO.filter(has).length + (has('perso') || has('personnel') || has('personnelle') ? 3 : 0);
+    let planner = proScore > persoScore ? 'PRO' : persoScore > proScore ? 'PERSO' : null;
+    s.takeAll('(?:en\\s+|de\\s+)?(?:professionnel(?:le)?|pro|perso(?:nnel(?:le)?)?)');
+
+    let category = knownCats.find(c => { const cn = norm(c); return cn && !CATS.some(x => x[0] === c) && has(cn); })
+      || (CATS.find(([, kws]) => kws.some(has)) || [])[0] || null;
+
+    const isShift = /\b(je\s+travaille|je\s+bosse|travail|boulot|taf|shift|service|astreinte|permanence)\b/.test(n);
+    let kind = /\b(rendez[- ]vous|rdv)\b/.test(n) ? 'APPOINTMENT'
+      : /\b(reunion|meeting|visio|call|conference|point\s+hebdo|standup)\b/.test(n) ? 'MEETING'
+      : /\b(deadline|echeance|date\s+limite|livrable|a\s+rendre)\b/.test(n) ? 'DEADLINE'
+      : isShift && (start != null || recurrence !== 'NONE') ? 'WORK_SHIFT'
+      : /\broutine\b/.test(n) ? 'ROUTINE' : 'EVENT';
+    if (kind === 'WORK_SHIFT') planner = 'PRO';
+
+    const startsTask = TASK_START.some(w => n.startsWith(w));
+    const verbTask = TASK_VERBS.some(w => n.startsWith(w));
+    const isTask = !isLeave && (startsTask || (verbTask && start == null && period == null) || (kind === 'DEADLINE' && start == null));
+    if (startsTask) s.take("^(?:penser\\s+a|ne\\s+pas\\s+oublier\\s+(?:de\\s+)?|n'oublie\\s+pas\\s+(?:de\\s+)?|rappel\\s*:?|todo\\s*:?|a\\s+faire\\s*:?|tache\\s*:?|il\\s+faut\\s+(?:que\\s+je\\s+)?|faut\\s+que\\s+je)");
+    s.take("(?:avant|d'ici)\\s*$");
+
+    let title = s.remainingTitle(original);
+    if (isShift && /^(je\s+)?(travaille|bosse)$/.test(norm(title))) title = 'Travail';
+    title = title.replace(/^je\s+(travaille|bosse)\b/i, 'Travail');
+    title = cap(title);
+
+    const habit = habits[habitKey(title)];
+    let suggestedStart = null;
+    if (habit) {
+      if (!planner) planner = habit.planner;
+      if (!category && habit.category) category = habit.category;
+      if (start == null && period == null) suggestedStart = habit.usualStart;
+      if (duration == null && end == null) duration = habit.usualDuration;
+    }
+    // Finalisation des congés : journée entière, période du … au …
+    let allDay = false, endDate = null, leaveType = null;
+    if (isLeave && start == null) {
+      allDay = true; kind = 'LEAVE';
+      date = leaveStart || date || (leaveEnd ? today : null);
+      if (date && leaveDays) leaveEnd = addDays(date, leaveDays - 1);
+      endDate = leaveEnd && date && leaveEnd > date ? leaveEnd : null;
+      if (!planner || /\b(conges?|rtt|absence|arret|recup)/.test(n)) planner = /\bvacances\b/.test(n) && !/\bconges?\b/.test(n) ? 'PERSO' : 'PRO';
+      category = 'Congés';
+      leaveType = /\brtt\b/.test(n) ? 'RTT' : /\barret\b/.test(n) ? 'MALADIE' : /\b(conges?|vacances)\b/.test(n) ? 'CA' : 'AUTRE';
+      title = cap(title.replace(/^(?:(?:je\s+|j')?(?:suis|serai|pose|prends|prendre|poser)\s+|mes\s+|des\s+|en\s+|ma\s+|mon\s+)+/i, '')) || 'Congés';
+      start = 0; end = 1440; duration = 1440; period = null;
+    }
+    if (start == null && period != null && !isTask) start = period;
+    if (duration == null) duration = { MEETING: 60, APPOINTMENT: 45, WORK_SHIFT: 480, DEADLINE: 30 }[kind] || DEF_DUR[category] || 60;
+    if (start != null && end == null) end = Math.min(1440, start + duration);
+    if (start != null && end != null && end <= start) end = Math.min(1440, start + duration);
+    if (start != null && end != null) duration = end - start;
+
+    const missing = [];
+    if (!title) missing.push('titre'); if (!planner) missing.push('planning');
+    if (!isTask) { if (!date) missing.push('date'); if (start == null && !allDay) missing.push('heure'); }
+    return { title, date, endDate, allDay, leaveType, exceptions, start, end, duration, planner, kind, category, recurrence, isTask, suggestedStart, recognized: [...new Set(rec)], missing };
+  }
+
+  // ---------------------------------------------------------- Récurrences
+  function occursOn(e, d) {
+    if (d < e.date) return false;
+    if (e.exceptions && e.exceptions.includes(d)) return false;
+    if (e.recurrenceEnd && d > e.recurrenceEnd) return false;
+    const k = diffDays(e.date, d);
+    switch (e.recurrence) {
+      case 'DAILY': return true;
+      case 'WEEKDAYS': return dow(d) <= 5;
+      case 'WEEKLY': return k % 7 === 0;
+      case 'BIWEEKLY': return k % 14 === 0;
+      case 'MONTHLY': return fromIso(d).getDate() === fromIso(e.date).getDate();
+      default: return d <= (e.endDate || e.date);
+    }
+  }
+  function expand(events, from, to) {
+    const out = [];
+    for (const e of events) {
+      if ((!e.recurrence || e.recurrence === 'NONE') && !(e.endDate > e.date)) { if (e.date >= from && e.date <= to) out.push(occ(e, e.date)); continue; }
+      for (let d = e.date > from ? e.date : from; d <= to; d = addDays(d, 1)) if (occursOn(e, d)) out.push(occ(e, d));
+    }
+    // Pendant des congés, les horaires de travail récurrents sont suspendus (pas supprimés).
+    const leaveDays = new Set(out.filter(o => o.allDay && o.ev.kind === 'LEAVE').map(o => o.date));
+    // … et les jours fériés aussi.
+    const kept = out.filter(o => !(o.ev.kind === 'WORK_SHIFT' && o.ev.recurrence && o.ev.recurrence !== 'NONE' && (leaveDays.has(o.date) || isHoliday(o.date))));
+    return kept.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start || a.end - b.end);
+  }
+  const occ = (e, d) => e.allDay ? { ev: e, date: d, start: 0, end: 1440, allDay: true, planner: e.planner, key: `${e.id}_${d}` }
+    : { ev: e, date: d, start: e.start, end: Math.max(e.end, e.start + 15), planner: e.planner, key: `${e.id}_${d}` };
+  const timed = day => day.filter(o => !o.allDay);
+  const isLeaveOcc = o => o.allDay && o.ev.kind === 'LEAVE';
+  const onDay = (events, d) => expand(events, d, d);
+
+  // ---------------------------------------------------------- Conflits
+  const busy = day => { let t = 0, s = -1, e = -1; for (const o of timed(day).sort((a, b) => a.start - b.start)) { if (o.start > e) { if (e > s) t += e - s; s = o.start; e = o.end; } else e = Math.max(e, o.end); } if (e > s) t += e - s; return t; };
+  function detectDay(date, day, tasks, st) {
+    const out = [], add = (type, msg, keys = [], severe = type === 'OVERLAP' || type === 'DURING_WORK') => out.push({ type, date, msg, keys, severe });
+    const leave = day.find(isLeaveOcc);
+    if (leave) timed(day).filter(o => o.planner === 'PRO').forEach(o =>
+      add('DURING_LEAVE', `« ${o.ev.title} » est prévu pendant « ${leave.ev.title} »`, [o.key, leave.key], true));
+    day = timed(day).sort((a, b) => a.start - b.start);
+    for (let i = 0; i < day.length; i++) for (let j = i + 1; j < day.length; j++) {
+      const a = day[i], b = day[j];
+      if (a.start < b.end && b.start < a.end) {
+        const shift = [a, b].find(o => o.ev.kind === 'WORK_SHIFT'), other = shift === a ? b : a;
+        if (shift && other.planner === 'PRO' && other !== shift && other.ev.kind !== 'WORK_SHIFT') continue; // réunion pendant le travail : normal
+        if (shift && other.planner === 'PERSO') add('DURING_WORK', `« ${other.ev.title} » tombe pendant « ${shift.ev.title} » (${fmt(shift.start)}–${fmt(shift.end)})`, [a.key, b.key]);
+        else add('OVERLAP', `« ${a.ev.title} » et « ${b.ev.title} » se chevauchent (${fmt(Math.max(a.start, b.start))}–${fmt(Math.min(a.end, b.end))})`, [a.key, b.key]);
+      }
+    }
+    if (!leave && st.workAsSlot && !day.some(o => o.ev.kind === 'WORK_SHIFT') && st.workDays.includes(dow(date)))
+      day.filter(o => o.planner === 'PERSO' && o.start < st.workEnd && st.workStart < o.end)
+        .forEach(o => add('DURING_WORK', `« ${o.ev.title} » est prévu pendant vos horaires de travail habituels`, [o.key], false));
+    for (let i = 0; i < day.length - 1; i++) {
+      const a = day[i], b = day[i + 1], gap = b.start - a.end;
+      if (gap >= 0 && gap < 10 && a.planner !== b.planner) add('TOO_CLOSE', `Seulement ${gap} min entre « ${a.ev.title} » et « ${b.ev.title} »`, [a.key, b.key]);
+    }
+    tasks.filter(t => !t.done && t.due === date && t.dueMin != null).forEach(t => {
+      const o = day.find(o => t.dueMin > o.start && t.dueMin <= o.end);
+      if (o) add('TASK_CLASH', `La tâche « ${t.title} » (${fmt(t.dueMin)}) tombe pendant « ${o.ev.title} »`, [o.key]);
+    });
+    const b = busy(day);
+    if (b >= 540 || day.length >= 6) add('BUSY_DAY', `Journée chargée : ${day.length} événements, ${dur(b)} occupées`);
+    return out;
+  }
+  function detect(events, tasks, st, from, to) {
+    const all = expand(events, from, to), out = [];
+    for (let d = from; d <= to; d = addDays(d, 1)) out.push(...detectDay(d, all.filter(o => o.date === d), tasks, st));
+    return out;
+  }
+  const CONFLICT_LABEL = { OVERLAP: 'Chevauchement', DURING_WORK: 'Pendant un créneau pro', TASK_CLASH: 'Tâche incompatible', TOO_CLOSE: 'Trop rapprochés', BUSY_DAY: 'Journée chargée', DURING_LEAVE: 'Pendant des congés' };
+  function previewConflicts(draft, events, tasks, st) {
+    const others = events.filter(e => e.id !== draft.id);
+    const last = draft.allDay && draft.endDate > draft.date ? draft.endDate : draft.date, out = [];
+    for (let d = draft.date, n = 0; d <= last && n < 62; d = addDays(d, 1), n++) {
+      if (!occursOn(draft, d)) continue;
+      const o = occ(draft, d);
+      const dayOcc = draft.kind === 'LEAVE' ? onDay(others, d).filter(x => !(x.ev.kind === 'WORK_SHIFT' && x.ev.recurrence && x.ev.recurrence !== 'NONE')) : onDay(others, d);
+      out.push(...detectDay(d, [...dayOcc, o], tasks, st).filter(c => c.keys.includes(o.key) || (!draft.allDay && c.type === 'BUSY_DAY')));
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------- Créneaux libres
+  function freeSlots(date, day, st, minLen = 30, notBefore = null) {
+    const ds = Math.max(st.dayStart, notBefore || 0), de = st.dayEnd, out = [];
+    if (de <= ds) return out;
+    let cur = ds;
+    for (const o of timed(day).sort((a, b) => a.start - b.start)) {
+      if (o.start > cur && Math.min(o.start, de) - cur >= minLen) out.push({ date, start: cur, end: Math.min(o.start, de) });
+      cur = Math.max(cur, o.end); if (cur >= de) break;
+    }
+    if (de - cur >= minLen) out.push({ date, start: cur, end: de });
+    return out;
+  }
+  function suggestSlots(events, st, from, duration, planner, days = 3, max = 4) {
+    const out = [], t = todayIso();
+    for (let i = 0; i < days && out.length < max; i++) {
+      const d = addDays(from, i); if (d < t) continue;
+      let day = onDay(events, d);
+      if (planner === 'PERSO' && st.workAsSlot && st.workDays.includes(dow(d)) && !day.some(o => o.ev.kind === 'WORK_SHIFT' || isLeaveOcc(o)))
+        day = [...day, { start: st.workStart, end: st.workEnd }];
+      for (const s of freeSlots(d, day, st, duration, d === t ? nowMin() + 15 : null)) if (out.length < max) out.push({ date: d, start: s.start, end: s.start + duration });
+    }
+    return out;
+  }
+
+  // ---------------------------------------------------------- Tâches, stats, résumé, habitudes
+  const taskView = (tasks, f, t) => f === 'TODAY' ? tasks.filter(x => !x.done && x.due === t)
+    : f === 'UPCOMING' ? tasks.filter(x => !x.done && (!x.due || x.due > t))
+    : f === 'OVERDUE' ? tasks.filter(x => !x.done && x.due && x.due < t)
+    : tasks.filter(x => x.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const isOverdue = (x, t) => !x.done && x.due && x.due < t;
+
+  function weekStats(events, tasks, st, ws, t) {
+    const we = addDays(ws, 6), full = expand(events, ws, we), all = timed(full), days = [...Array(7)].map((_, i) => addDays(ws, i));
+    const sum = arr => arr.reduce((a, o) => a + o.end - o.start, 0);
+    const workedPerDay = days.map(d => [d, busy(all.filter(o => o.date === d && o.planner === 'PRO'))]);
+    const win = Math.max(0, st.dayEnd - st.dayStart);
+    const cats = {}; all.forEach(o => { const c = o.ev.category || 'Sans catégorie'; cats[c] = (cats[c] || 0) + o.end - o.start; });
+    return {
+      perso: sum(all.filter(o => o.planner === 'PERSO')), pro: sum(all.filter(o => o.planner === 'PRO')),
+      worked: workedPerDay.reduce((a, x) => a + x[1], 0), workedPerDay,
+      free: days.reduce((a, d) => a + Math.max(0, win - busy(all.filter(o => o.date === d))), 0),
+      tasksDone: tasks.filter(x => x.done && x.due && x.due >= ws && x.due <= we).length,
+      tasksOpen: tasks.filter(x => !x.done).length, tasksOverdue: tasks.filter(x => isOverdue(x, t)).length,
+      topCats: Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 5),
+      leaveDays: new Set(full.filter(isLeaveOcc).map(o => o.date)).size
+    };
+  }
+
+  function summary(date, day, tasks, conflicts, st, isToday) {
+    const p = [], lv = day.find(isLeaveOcc);
+    if (lv) p.push(`${lv.ev.title}${lv.ev.endDate > date ? ` jusqu'au ${shortDate(lv.ev.endDate).toLowerCase().replace(/\.$/, '')}` : ''}.`);
+    day = timed(day);
+    const pro = day.filter(o => o.planner === 'PRO').length, perso = day.length - pro, b = busy(day), nm = nowMin();
+    if (!day.length) p.push(lv ? 'Aucun autre événement.' : isToday ? "Aucun événement aujourd'hui : journée libre." : 'Aucun événement prévu.');
+    else if (b >= 540 || day.length >= 6) p.push(`Journée chargée : ${plural(day.length, 'événement')} (${pro} pro, ${perso} perso), ${dur(b)} occupées.`);
+    else if (b <= 120) p.push(`Journée légère : ${plural(day.length, 'événement')}.`);
+    else p.push(`${plural(day.length, 'événement')} au programme (${pro} pro, ${perso} perso).`);
+    const cur = isToday ? day.find(o => o.start <= nm && o.end > nm) : null;
+    const next = isToday ? day.find(o => o.start >= nm) : day[0];
+    if (cur) p.push(`En cours : ${cur.ev.title} jusqu'à ${fmt(cur.end)}.`);
+    if (next) p.push(`${isToday ? 'Prochain' : 'Premier'} : ${next.ev.title} à ${fmt(next.start)}.`);
+    const due = tasks.filter(x => !x.done && x.due === date).length, late = tasks.filter(x => isOverdue(x, date)).length;
+    if (due) p.push(`${plural(due, 'tâche')} à terminer.`);
+    if (late) p.push(`${plural(late, 'tâche')} en retard.`);
+    const sev = conflicts.filter(c => c.severe).length; if (sev) p.push(`${plural(sev, 'conflit')} à vérifier.`);
+    const slots = freeSlots(date, day, st, 45, isToday ? nm : null).sort((a, b) => (b.end - b.start) - (a.end - a.start));
+    if (slots[0]) p.push(`Plus long créneau libre : ${fmt(slots[0].start)}–${fmt(slots[0].end)}.`);
+    return p.join(' ');
+  }
+
+  function learnHabits(events) {
+    const g = {};
+    events.forEach(e => { const k = habitKey(e.title); if (k) (g[k] = g[k] || []).push(e); });
+    const out = {}, r5 = v => Math.round(v / 5) * 5, mode = arr => { const c = {}; arr.forEach(v => c[v] = (c[v] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0]; };
+    for (const [k, l] of Object.entries(g)) {
+      if (l.length < 2 && !l.some(e => e.recurrence && e.recurrence !== 'NONE')) continue;
+      out[k] = { key: k, title: l[l.length - 1].title, count: l.length, planner: mode(l.map(e => e.planner)), category: mode(l.map(e => e.category).filter(Boolean)) || '',
+        usualStart: r5(l.reduce((a, e) => a + e.start, 0) / l.length), usualDuration: Math.max(15, r5(l.reduce((a, e) => a + e.end - e.start, 0) / l.length)) };
+    }
+    return out;
+  }
+
+
+  // ---------------------------------------------------------- Jours fériés (France métropolitaine)
+  const holidayCache = {};
+  function holidays(y) {
+    if (holidayCache[y]) return holidayCache[y];
+    // Dimanche de Pâques (algorithme de Meeus/Jones/Butcher)
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+      h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+      month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+    const easter = iso(new Date(y, month - 1, day, 12));
+    const set = new Set([`${y}-01-01`, addDays(easter, 1), `${y}-05-01`, `${y}-05-08`, addDays(easter, 39), addDays(easter, 50), `${y}-07-14`, `${y}-08-15`, `${y}-11-01`, `${y}-11-11`, `${y}-12-25`]);
+    return (holidayCache[y] = set);
+  }
+  const isHoliday = d => holidays(+d.slice(0, 4)).has(d);
+
+  // ---------------------------------------------------------- Compteur de congés (CA / RTT)
+  /** Jours décomptés d'un congé : jours travaillés habituels, hors jours fériés et exceptions. */
+  function leaveDaysOf(e, st, from = null, to = null) {
+    const out = [], last = e.endDate && e.endDate > e.date ? e.endDate : e.date;
+    for (let d = e.date, n = 0; d <= last && n < 400; d = addDays(d, 1), n++) {
+      if (from && d < from) continue; if (to && d > to) break;
+      if (st.workDays.includes(dow(d)) && !isHoliday(d) && !(e.exceptions || []).includes(d)) out.push(d);
+    }
+    return out;
+  }
+  /** Période de référence contenant `today` (ex. CA du 1er juin au 31 mai). */
+  function refPeriod(startMonth, today) {
+    const t = fromIso(today); let y = t.getFullYear();
+    if (t.getMonth() + 1 < startMonth) y--;
+    const from = iso(new Date(y, startMonth - 1, 1, 12)), to = addDays(iso(new Date(y + 1, startMonth - 1, 1, 12)), -1);
+    return { from, to };
+  }
+  function leaveBalance(events, st, today) {
+    const res = {};
+    for (const [type, allowance, startMonth] of [['CA', st.caAllowance, st.caStartMonth], ['RTT', st.rttAllowance, st.rttStartMonth]]) {
+      const { from, to } = refPeriod(startMonth, today);
+      let taken = 0, planned = 0; const items = [];
+      events.filter(e => e.kind === 'LEAVE' && (e.leaveType || 'CA') === type).forEach(e => {
+        const days = leaveDaysOf(e, st, from, to);
+        if (!days.length) return;
+        const past = days.filter(d => d <= today).length;
+        taken += past; planned += days.length - past; items.push({ ev: e, days: days.length });
+      });
+      res[type] = { type, allowance, taken, planned, remaining: allowance - taken - planned, from, to, items };
+    }
+    return res;
+  }
+
+  // ---------------------------------------------------------- Planifier pour moi
+  /**
+   * Répartit `total` minutes en séances de `session` minutes dans les créneaux libres,
+   * en étalant d'abord une séance par jour. Ne crée rien : renvoie une proposition à valider.
+   */
+  function planForMe({ events, st, from, to, total, session, planner, pref = 'ANY', today = todayIso(), now = nowMin() }) {
+    const win = { ANY: [st.dayStart, st.dayEnd], MORNING: [st.dayStart, 720], AFTERNOON: [720, 1080], EVENING: [1080, st.dayEnd] }[pref] || [st.dayStart, st.dayEnd];
+    const out = []; let remaining = total;
+    const days = []; for (let d = from > today ? from : today; d <= to; d = addDays(d, 1)) days.push(d);
+    for (let pass = 1; pass <= 3 && remaining > 0; pass++) {
+      for (const d of days) {
+        if (remaining <= 0) break;
+        if (pass === 1 && out.some(o => o.date === d)) continue;
+        if (pass === 2 && out.filter(o => o.date === d).length >= 2) continue;
+        let day = onDay(events, d);
+        const onLeave = day.some(isLeaveOcc), workday = st.workDays.includes(dow(d)) && !isHoliday(d);
+        if (planner === 'PRO' && (onLeave || !workday)) continue;
+        // Pour le pro, l'horaire de travail est du temps DISPONIBLE (pas occupé).
+        if (planner === 'PRO') day = day.filter(o => o.ev?.kind !== 'WORK_SHIFT');
+        if (planner === 'PERSO' && st.workAsSlot && !onLeave && st.workDays.includes(dow(d)) && !isHoliday(d) && !day.some(o => o.ev.kind === 'WORK_SHIFT'))
+          day = [...day, { start: st.workStart, end: st.workEnd }];
+        // 15 min de marge autour des événements existants et des séances déjà proposées
+        day = [...timed(day).map(o => ({ start: o.start - 15, end: o.end + 15 })), ...out.filter(o => o.date === d).map(o => ({ start: o.start - 15, end: o.end + 15 }))];
+        const len = Math.min(session, remaining);
+        if (len < 15) { remaining = 0; break; }
+        const lo = Math.max(st.dayStart, win[0], planner === 'PRO' ? st.workStart : 0), hi = Math.min(st.dayEnd, win[1], planner === 'PRO' ? st.workEnd : 1440);
+        const slots = freeSlots(d, day, { ...st, dayStart: lo, dayEnd: hi }, len, d === today ? now + 15 : null);
+        // Heure "idéale" selon le moment choisi : on prend le créneau qui s'en approche le plus.
+        const anchor = { MORNING: 540, AFTERNOON: 840, EVENING: 1140 }[pref] ?? (planner === 'PRO' ? st.workStart : workday ? Math.max(st.workEnd + 60, 1080) : 600);
+        let best = null;
+        for (const sl of slots) {
+          const first = Math.ceil(sl.start / 15) * 15, lastStart = Math.floor((sl.end - len) / 15) * 15;
+          if (lastStart < first) continue;
+          const start = Math.min(Math.max(Math.round(anchor / 15) * 15, first), lastStart);
+          if (!best || Math.abs(start - anchor) < Math.abs(best - anchor)) best = start;
+        }
+        if (best != null) { out.push({ date: d, start: best, end: best + len }); remaining -= len; }
+      }
+    }
+    return { sessions: out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.start - b.start), missing: Math.max(0, remaining) };
+  }
+
+  // ---------------------------------------------------------- Sous-tâches
+  const subProgress = t => { const l = t.subtasks || []; return l.length ? { done: l.filter(x => x.done).length, total: l.length } : null; };
+
+  return { holidays, isHoliday, leaveDaysOf, refPeriod, leaveBalance, planForMe, subProgress, occursOn, iso, fromIso, addDays, addMonths, dow, diffDays, todayIso, nowMin, weekStart, fmt, dur, plural, fullDate, shortDate, monthTitle, relLabel, JOURS, cap, norm,
+    parse, habitKey, expand, onDay, occ, timed, isLeaveOcc, busy, detectDay, detect, previewConflicts, CONFLICT_LABEL, freeSlots, suggestSlots, taskView, isOverdue, weekStats, summary, learnHabits };
+})();
+
+
+</script>
+<script>
+// ====================================================================
+//  Interface Dual Planner (vanilla JS, stockage local du navigateur)
+// ====================================================================
+const KEY = 'dualplanner.v1';
+const ICONS = {
+  home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  perso:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/>',
+  pro:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 13h18"/>',
+  combined:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M9 4v17M15 4v17M3 10h18"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  left:'<path d="M15 18l-6-6 6-6"/>', right:'<path d="M9 18l6-6-6-6"/>', back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  warn:'<path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  repeat:'<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/>',
+  check:'<path d="M5 12l5 5L20 7"/>', swap:'<path d="M7 16l-4-4 4-4M3 12h18M17 8l4 4-4 4"/>', trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  leave:'<path d="M12 3a9 9 0 019 9H3a9 9 0 019-9z"/><path d="M12 12v7a2 2 0 004 0"/>',
+  bell:'<path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/>',
+  calendar:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3v3H8z"/>',
+  history:'<path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.8L3 8"/><path d="M3 3v5h5M12 7v5l3 3"/>', x:'<path d="M18 6L6 18M6 6l12 12"/>'
+};
+const ic = (n, s = 22) => `<svg class="i" aria-hidden="true" focusable="false" style="width:${s}px;height:${s}px" viewBox="0 0 24 24">${ICONS[n]}</svg>`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const PL = { PERSO: 'Personnel', PRO: 'Professionnel' };
+const KINDS = { EVENT: 'Événement', APPOINTMENT: 'Rendez-vous', MEETING: 'Réunion', WORK_SHIFT: 'Horaire de travail', DEADLINE: 'Échéance', ROUTINE: 'Routine', LEAVE: 'Congés / absence' };
+const RECS = { NONE: 'Aucune', DAILY: 'Tous les jours', WEEKDAYS: 'En semaine', WEEKLY: 'Chaque semaine', BIWEEKLY: 'Une sem. sur deux', MONTHLY: 'Chaque mois' };
+const REMS = [null, 0, 5, 15, 30, 60, 1440];
+const remLabel = m => m == null ? 'Aucun' : m === 0 ? "À l'heure" : m === 60 ? '1 h avant' : m === 1440 ? 'La veille' : `${m} min avant`;
+const PRIOS = { LOW: 'Basse', MEDIUM: 'Moyenne', HIGH: 'Haute' };
+const PALETTE = ['#7C5CFF', '#9B5CFF', '#B44CFF', '#EC4899', '#F43F5E', '#F97316', '#F59E0B', '#22C55E', '#14B8A6', '#06B6D4', '#0EA5E9', '#2F7BFF', '#4F46E5', '#64748B'];
+const DEFAULT_CATS = [['Sport', 'PERSO', '#22C55E'], ['Santé', 'PERSO', '#EF4444'], ['Courses', 'PERSO', '#F59E0B'], ['Social', 'PERSO', '#EC4899'], ['Famille', 'PERSO', '#A855F7'], ['Loisirs', 'PERSO', '#06B6D4'], ['Administratif', null, '#64748B'],
+  ['Réunion', 'PRO', '#3B82F6'], ['Travail', 'PRO', '#2563EB'], ['Projet', 'PRO', '#0EA5E9'], ['Formation', 'PRO', '#14B8A6'], ['Échéance', 'PRO', '#F97316'], ['Client', 'PRO', '#6366F1'], ['Congés', null, '#14B8A6']];
+const DEFAULT_SETTINGS = { name: '', theme: 'dark', persoColor: '#7C5CFF', proColor: '#2F7BFF', firstDay: 1, workStart: 540, workEnd: 1020, workDays: [1, 2, 3, 4, 5], workAsSlot: true,
+  dayStart: 420, dayEnd: 1320, caAllowance: 25, rttAllowance: 10, caStartMonth: 6, rttStartMonth: 1, notif: false, defReminder: 15, dailySummary: true, dailyAt: 450, hideDetails: false };
+
+// ---------------------------------------------------------- Données persistantes
+let D = load();
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && d.events) {
+      d.settings = { ...DEFAULT_SETTINGS, ...d.settings };
+      if (!d.categories.some(c => c.name === 'Congés')) d.categories.push({ id: uid(), name: 'Congés', planner: null, color: '#14B8A6' });
+      return d;
+    }
+  } catch (e) { }
+  return { events: [], tasks: [], categories: DEFAULT_CATS.map(([name, planner, color]) => ({ id: uid(), name, planner, color })), settings: { ...DEFAULT_SETTINGS } };
+}
+function save() {
+  D.updatedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { if (!SYNC.ready) toast("Stockage indisponible : exportez vos données"); }
+  habitsCache = null; scheduleReminders(); SYNC.push();
+}
+
+// ---------------------------------------------------------- Synchronisation sur le compte (version en ligne)
+// Données privées : data/users/<id>/main, lisibles par vous seul. Hors ligne / fichier local : localStorage uniquement.
+const SYNC = {
+  db: null, ref: null, ready: false, status: 'local', timer: null, writing: false, pending: false,
+  async start() {
+    try {
+      if (!window.claude?.use) return;
+      const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+      if (!db || !user) return;
+      const id = await user.id(); if (!id) return;
+      this.db = db; this.ref = db.doc(`data/users/${id}/main`); this.status = 'loading'; this.renderStatus();
+      const t = setTimeout(() => { if (!this.ready) { this.status = 'error'; this.renderStatus(); } }, 10000);
+      this.ref.onSnapshot(snap => {
+        if (snap.metadata?.fromCache && !this.ready) return; // on attend une vraie réponse du serveur
+        clearTimeout(t);
+        const first = !this.ready; this.ready = true; this.status = 'ok';
+        if (snap.exists) {
+          const remote = snap.data();
+          if ((remote.updatedAt || 0) > (D.updatedAt || 0) && remote.json) {
+            try { const d = JSON.parse(remote.json); if (d && d.events) { D = { ...d, settings: { ...DEFAULT_SETTINGS, ...d.settings } }; localStorage.setItem(KEY, remote.json); habitsCache = null; if (!SH) render(); scheduleReminders(); } } catch (e) { }
+          } else if (first && (D.updatedAt || 0) > (remote.updatedAt || 0)) this.push(true);
+        } else if (first && (D.events.length || D.tasks.length || D.updatedAt)) this.push(true);
+        this.renderStatus();
+      }, () => { clearTimeout(t); this.status = 'error'; this.renderStatus(); });
+    } catch (e) { this.status = 'error'; this.renderStatus(); }
+  },
+  push(now) {
+    if (!this.ready || !this.ref) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.write(), now ? 0 : 800);
+  },
+  async write() {
+    if (this.writing) { this.pending = true; return; }
+    this.writing = true;
+    try { await this.ref.set({ json: JSON.stringify(D), updatedAt: D.updatedAt || Date.now() }); this.status = 'ok'; }
+    catch (e) { this.status = 'error'; }
+    this.writing = false; this.renderStatus();
+    if (this.pending) { this.pending = false; this.write(); }
+  },
+  label() {
+    return { local: 'Données enregistrées sur cet appareil uniquement.', loading: 'Connexion à votre compte…', ok: 'Synchronisé avec votre compte Claude : vos données vous suivent sur tous vos appareils.', error: 'Synchronisation indisponible pour le moment : les données restent sur cet appareil.' }[this.status];
+  },
+  renderStatus() { const el = document.getElementById('syncStatus'); if (el) el.textContent = this.label(); }
+};
+
+// ---------------------------------------------------------- Boîte de dialogue intégrée (remplace confirm())
+function ask(title, text, buttons) {
+  return new Promise(res => {
+    const box = document.createElement('div');
+    box.innerHTML = `<div class="scrim show" style="z-index:70"></div><div role="alertdialog" aria-modal="true" aria-labelledby="askT" style="position:fixed;z-index:71;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,90vw);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;box-shadow:var(--shadow)">
+      <h2 id="askT" style="margin:0 0 8px">${esc(title)}</h2><p class="muted" style="margin:0 0 16px">${esc(text)}</p>
+      <div class="stack">${buttons.map((b, i) => `<button class="btn ${b.kind || 'ghost'}" data-i="${i}" style="${b.kind === 'primary' ? '' : ''}">${esc(b.label)}</button>`).join('')}</div></div>`;
+    document.body.appendChild(box);
+    const done = v => { box.remove(); res(v); };
+    box.querySelectorAll('button').forEach(btn => btn.onclick = () => done(buttons[+btn.dataset.i].value));
+    box.querySelector('.scrim').onclick = () => done(null);
+    box.addEventListener('keydown', e => { if (e.key === 'Escape') done(null); });
+    box.querySelector('button').focus();
+  });
+}
+let habitsCache = null;
+const habits = () => habitsCache || (habitsCache = DP.learnHabits(D.events));
+const S = () => D.settings;
+const col = p => p === 'PRO' ? S().proColor : S().persoColor;
+
+// ---------------------------------------------------------- État de l'interface
+const U = { tab: 'home', sub: null, view: { PERSO: 'WEEK', PRO: 'WEEK' }, sel: { PERSO: DP.todayIso(), PRO: DP.todayIso() }, month: { PERSO: DP.todayIso(), PRO: DP.todayIso() },
+  taskFilter: 'TODAY', project: null, cWeek: 0, cFilter: 'ALL', showFree: true, bilan: false, q: '', qType: null, statsWeek: 0, allTasksPlanner: null };
+
+let undoFn = null;
+function toast(msg, undo) {
+  const t = document.getElementById('toast');
+  undoFn = undo || null;
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button onclick="A.undo()">Annuler</button>' : ''}`;
+  t.setAttribute('role', 'status');
+  t.classList.toggle('act', !!undo); t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => { t.classList.remove('show', 'act'); undoFn = null; }, undo ? 5000 : 2200);
+}
+
+function applyTheme() {
+  const s = S(), dark = s.theme === 'dark' || (s.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('light', !dark);
+  document.documentElement.style.setProperty('--perso', s.persoColor);
+  document.documentElement.style.setProperty('--pro', s.proColor);
+  document.querySelector('meta[name=theme-color]').content = dark ? '#0D0F14' : '#F5F6FA';
+}
+
+// ---------------------------------------------------------- Briques
+const seg = (opts, sel, fn, acc) => `<div class="seg" style="--acc:${acc || 'var(--perso)'}">${opts.map(([v, l]) => `<button class="${v === sel ? 'on' : ''}" onclick="${fn}(${esc(JSON.stringify(v))})">${l}</button>`).join('')}</div>`;
+const chips = (opts, sel, fn, acc, scroll) => `<div class="chips ${scroll ? 'scroll' : ''}" style="--acc:${acc || 'var(--perso)'}">${opts.map(([v, l]) => `<button class="chip ${v === sel ? 'on' : ''}" onclick="${fn}(${esc(JSON.stringify(v))})">${l}</button>`).join('')}</div>`;
+const pill = (t, c) => `<span class="pill" style="background:color-mix(in srgb,${c} 15%,transparent);color:color-mix(in srgb,${c} 72%,var(--ink-mix))">${esc(t)}</span>`;
+const empty = t => `<div class="empty">${t}</div>`;
+const period = (t, prev, next, today) => `<div class="period"><button class="t" style="text-align:left" onclick="${today}">${t}</button><button class="icon-btn" onclick="${prev}" aria-label="Précédent">${ic('left')}</button><button class="icon-btn" onclick="${next}" aria-label="Suivant">${ic('right')}</button></div>`;
+
+function evCard(o, { conflict = false, showDate = false } = {}) {
+  const c = o.ev.color || col(o.planner), t = DP.todayIso();
+  return `<button class="ev fade ${o.ev.done ? 'done' : ''} ${conflict ? 'conflict' : ''}" onclick="A.editEvent('${o.ev.id}','${o.date}')">
+    <span class="accent" style="background:${c}"></span>
+    <span class="time">${o.allDay ? `<b>Journée</b><span class="muted small">${o.ev.endDate > o.ev.date ? `${DP.diffDays(o.ev.date, o.ev.endDate) + 1} j` : ''}</span>` : `<b>${DP.fmt(o.start)}</b><span class="muted small">${DP.fmt(o.end)}</span>`}</span>
+    <span class="grow"><div class="title">${esc(o.ev.title)}</div>
+      <div class="row small muted" style="gap:6px;margin-top:4px">${showDate && !(o.allDay && o.ev.endDate > o.ev.date) ? `<span>${DP.relLabel(o.date, t)}</span>` : ''}${pill(o.planner === 'PRO' ? 'Pro' : 'Perso', col(o.planner))}
+      ${o.allDay && o.ev.endDate > o.ev.date ? `<span>${DP.shortDate(o.ev.date)} → ${DP.shortDate(o.ev.endDate)}</span>` : o.ev.category ? `<span>${esc(o.ev.category)}</span>` : ''}${o.ev.recurrence && o.ev.recurrence !== 'NONE' ? ic('repeat', 14) : ''}</div></span>
+    ${conflict ? `<span style="color:var(--danger);align-self:center">${ic('warn', 20)}</span>` : ''}</button>`;
+}
+function taskRow(x) {
+  const t = DP.todayIso(), late = DP.isOverdue(x, t);
+  const sp = DP.subProgress(x);
+  const sub = [sp ? `${sp.done}/${sp.total} sous-tâches` : '', x.due ? DP.relLabel(x.due, t) + (x.dueMin != null ? ' · ' + DP.fmt(x.dueMin) : '') : '', x.project, x.category].filter(Boolean).join(' · ');
+  return `<div class="task ${x.done ? 'done' : ''}" style="--acc:${col(x.planner)}">
+    <button class="chk" role="checkbox" aria-checked="${!!x.done}" onclick="A.toggleTask('${x.id}')" aria-label="${x.done ? 'Rouvrir' : 'Terminer'} « ${esc(x.title)} »"><span class="ring">${x.done ? `<svg class="i" aria-hidden="true" style="width:14px;height:14px;stroke:#fff;stroke-width:3" viewBox="0 0 24 24">${ICONS.check}</svg>` : ''}</span></button>
+    <button class="grow" style="text-align:left" onclick="A.editTask('${x.id}')"><div class="t" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.title)}</div>
+    ${sub ? `<div class="small" style="color:${late ? 'var(--danger)' : 'var(--muted)'}">${esc(sub)}</div>` : ''}</button>
+    ${x.priority === 'HIGH' && !x.done ? pill('Priorité', 'var(--danger)') : ''}<span class="dot" style="background:${col(x.planner)}"></span></div>`;
+}
+function confCard(c) {
+  const color = c.severe ? 'var(--danger)' : 'var(--warn)';
+  return `<div class="conf fade" style="--c:${color}"><span style="color:${color}">${ic('warn', 20)}</span><div><b>${DP.CONFLICT_LABEL[c.type]} · ${DP.relLabel(c.date, DP.todayIso())}</b><div>${esc(c.msg)}</div></div></div>`;
+}
+
+// ---------------------------------------------------------- Rendu principal
+function render() {
+  applyTheme();
+  const app = document.getElementById('app');
+  const oldGrid = document.querySelector('.grid-wrap'), keep = oldGrid ? oldGrid.scrollTop : null;
+  const s = U.sub || U.tab;
+  app.innerHTML = { home: Home, PERSO: () => Planner('PERSO'), PRO: () => Planner('PRO'), combined: Combined, settings: Settings, search: Search, stats: Stats, tasks: AllTasks }[s]();
+  const acc = U.tab === 'PRO' ? S().proColor : S().persoColor;
+  document.documentElement.style.setProperty('--acc', acc);
+  const tabs = [['home', 'Accueil', 'home'], ['PERSO', 'Perso', 'perso'], ['PRO', 'Pro', 'pro'], ['combined', 'Combinée', 'combined'], ['settings', 'Réglages', 'settings']];
+  document.getElementById('nav').innerHTML = tabs.map(([k, l, i]) => `<button class="${U.tab === k && !U.sub ? 'on' : ''}" ${U.tab === k && !U.sub ? 'aria-current="page"' : ''} style="--acc:${k === 'PRO' ? S().proColor : S().persoColor}" onclick="A.tab('${k}')"><span class="ic">${ic(i)}</span>${l}</button>`).join('');
+  const fab = document.getElementById('fab');
+  fab.innerHTML = ic('plus'); fab.style.background = `color-mix(in srgb,${acc} 85%,#000)`;
+  fab.style.display = U.sub || U.tab === 'settings' ? 'none' : 'grid';
+  document.querySelector('nav.bottom').style.display = U.sub ? 'none' : '';
+  const gw = document.querySelector('.grid-wrap');
+  if (gw) gw.scrollTop = keep ?? Math.max(0, (Math.max(7, new Date().getHours() - 1) - 6) * +gw.dataset.h);
+}
+
+// ---------------------------------------------------------- Accueil
+function Home() {
+  const t = DP.todayIso(), nm = DP.nowMin(), st = S(), h = new Date().getHours();
+  const day = DP.onDay(D.events, t);
+  const conflicts = DP.detect(D.events, D.tasks, st, t, DP.addDays(t, 6));
+  const todayConf = conflicts.filter(c => c.date === t), keys = new Set(todayConf.flatMap(c => c.keys));
+  const seenAllDay = new Set();
+  const upcoming = DP.expand(D.events, t, DP.addDays(t, 14)).filter(o => (o.date > t || o.end > nm) && !o.ev.done)
+    .filter(o => !o.allDay || (!seenAllDay.has(o.ev.id) && seenAllDay.add(o.ev.id))).slice(0, 4);
+  const todayTasks = DP.taskView(D.tasks, 'TODAY', t), late = DP.taskView(D.tasks, 'OVERDUE', t);
+  const persoM = day.filter(o => o.planner === 'PERSO').reduce((a, o) => a + o.end - o.start, 0), proM = day.filter(o => o.planner === 'PRO').reduce((a, o) => a + o.end - o.start, 0);
+  const free = DP.freeSlots(t, day, st, 45, nm);
+  const greet = h >= 5 && h < 12 ? 'Bonjour' : h < 18 && h >= 12 ? 'Bon après-midi' : 'Bonsoir';
+  const list = (arr, p) => arr.filter(o => o.planner === p).slice(0, 5).map(o => `<div style="padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${o.allDay ? ic('leave', 14) : DP.fmt(o.start)}&nbsp; ${esc(o.ev.title)}</div>`).join('') || '<div class="muted">—</div>';
+  return `<div class="fade">
+  <div class="row hello"><div class="grow"><div class="date">${DP.fullDate(t)}</div><h1>${greet}${st.name ? ', ' + esc(st.name) : ''}</h1></div>
+    <button class="icon-btn" onclick="A.sub('search')" aria-label="Recherche">${ic('search')}</button><button class="icon-btn" onclick="A.sub('stats')" aria-label="Statistiques">${ic('chart')}</button></div>
+  <button class="quick" onclick="A.quick()"><span style="color:var(--perso)">${ic('spark')}</span>« Foot mercredi à 19h »…</button>
+  <button class="card row" style="width:100%;margin:-4px 0 14px;text-align:left" onclick="A.plan()"><span class="ink" style="--acc:var(--pro)">${ic('calendar')}</span><span class="grow"><b>Planifier pour moi</b><div class="small muted">Ex. 3 h de préparation à répartir cette semaine</div></span>${ic('right', 18)}</button>
+  <div class="hero"><div class="small" style="opacity:.8;font-weight:600">Aujourd'hui</div>
+    <div style="margin-top:6px;font-size:15.5px">${esc(DP.summary(t, day, D.tasks, todayConf, st, true))}</div>
+    <div class="stats"><div class="stat"><b>${day.length}</b><span class="small">événements</span></div><div class="stat"><b>${todayTasks.length + late.length}</b><span class="small">tâches</span></div><div class="stat"><b>${todayConf.filter(c => c.severe).length}</b><span class="small">conflits</span></div></div>
+    ${persoM + proM ? `<div class="bar" style="margin-top:14px"><i style="flex:${persoM};background:#fff"></i><i style="flex:${proM};background:rgba(255,255,255,.55)"></i></div><div class="small" style="margin-top:6px;opacity:.85">Perso ${DP.dur(persoM)} · Pro ${DP.dur(proM)}</div>` : ''}
+  </div>
+  ${conflicts.length ? `<h2>Conflits détectés</h2><div class="stack">${conflicts.sort((a, b) => b.severe - a.severe).slice(0, 4).map(confCard).join('')}</div>` : ''}
+  <h2>Prochains rendez-vous <button class="act" onclick="A.tab('combined')">Vue combinée</button></h2>
+  <div class="stack">${upcoming.length ? upcoming.map(o => evCard(o, { conflict: keys.has(o.key), showDate: true })).join('') : `<div class="card">${empty('Rien de prévu pour l\'instant. Touchez + pour ajouter votre premier événement.')}</div>`}</div>
+  <h2>Programme du jour</h2>
+  ${day.length ? `<div class="row" style="align-items:stretch"><div class="mini grow" style="--c:var(--perso)"><div class="h"><span class="dot" style="background:var(--perso)"></span>Personnel</div>${list(day, 'PERSO')}</div><div class="mini grow" style="--c:var(--pro)"><div class="h"><span class="dot" style="background:var(--pro)"></span>Professionnel</div>${list(day, 'PRO')}</div></div>` : `<div class="card">${empty('Journée libre')}</div>`}
+  ${free.length ? `<div class="card" style="margin-top:10px"><b>Créneaux libres</b><div class="chips scroll" style="margin-top:8px">${free.map(s => `<button class="slot" onclick="A.newEventAt('PERSO','${t}',${s.start})">${DP.fmt(s.start)} – ${DP.fmt(s.end)}</button>`).join('')}</div></div>` : ''}
+  <h2>Tâches <button class="act" onclick="A.sub('tasks')">Tout voir</button></h2>
+  <div class="card" style="padding:8px">${[...late, ...todayTasks].slice(0, 6).map(taskRow).join('') || empty("Aucune tâche pour aujourd'hui")}</div>
+  </div>`;
+}
+
+// ---------------------------------------------------------- Plannings
+function Planner(p) {
+  const st = S(), t = DP.todayIso(), acc = col(p), view = U.view[p], sel = U.sel[p];
+  const events = D.events.filter(e => e.planner === p), tasks = D.tasks.filter(x => x.planner === p);
+  const ws = DP.weekStart(sel, st.firstDay);
+  const confKeys = new Set(DP.detect(D.events, D.tasks, st, ws, DP.addDays(ws, 6)).flatMap(c => c.keys));
+  const dots = d => Math.min(3, DP.onDay(events, d).length + tasks.filter(x => !x.done && x.due === d).length);
+  let body = '';
+  if (view === 'MONTH') {
+    const m = DP.fromIso(U.month[p]); const first = DP.iso(new Date(m.getFullYear(), m.getMonth(), 1, 12));
+    const gs = DP.weekStart(first, st.firstDay);
+    let cells = [...Array(42)].map((_, i) => DP.addDays(gs, i));
+    if (DP.fromIso(cells[35]).getMonth() !== m.getMonth()) cells = cells.slice(0, 35);
+    const wdn = [...Array(7)].map((_, i) => DP.JOURS[(st.firstDay - 1 + i) % 7][0].toUpperCase());
+    body = `<div class="card">${period(DP.monthTitle(first), `A.month('${p}',-1)`, `A.month('${p}',1)`, `A.goToday('${p}')`)}
+      <div class="month">${wdn.map(w => `<div class="wd">${w}</div>`).join('')}${cells.map(d => `<button class="${DP.fromIso(d).getMonth() !== m.getMonth() ? 'out' : ''} ${d === t ? 'today' : ''} ${d === sel ? 'sel' : ''}" onclick="A.select('${p}','${d}')">${DP.fromIso(d).getDate()}<span class="dots">${'<i></i>'.repeat(dots(d))}</span></button>`).join('')}</div></div>
+      <h2>${DP.fullDate(sel)}</h2>${dayList(p, sel, events, tasks, confKeys)}`;
+  } else if (view === 'WEEK') {
+    body = `${period('Semaine du ' + DP.shortDate(ws), `A.shift('${p}',-7)`, `A.shift('${p}',7)`, `A.goToday('${p}')`)}
+      <div class="week">${[...Array(7)].map((_, i) => { const d = DP.addDays(ws, i); return `<button class="${d === sel ? 'sel' : ''} ${d === t ? 'today' : ''}" onclick="A.select('${p}','${d}')"><small>${DP.JOURS[DP.dow(d) - 1].slice(0, 3)}</small><b>${DP.fromIso(d).getDate()}</b><span class="dots">${'<i></i>'.repeat(dots(d))}</span></button>`; }).join('')}</div>
+      ${p === 'PRO' ? workCard(ws) + leaveCard() : routinesCard(events)}
+      <h2>${DP.fullDate(sel)}</h2>${dayList(p, sel, events, tasks, confKeys)}`;
+  } else if (view === 'DAY') {
+    body = `${period(DP.fullDate(sel), `A.shift('${p}',-1)`, `A.shift('${p}',1)`, `A.goToday('${p}')`)}${timeGrid([sel], DP.onDay(events, sel), confKeys, [], 60, p)}`;
+  } else body = taskList(tasks, p, p === 'PRO');
+  return `<div class="fade" style="--acc:${acc}"><div class="row" style="margin-bottom:12px"><span class="dot" style="background:${acc};width:12px;height:12px"></span><h1>${PL[p]}</h1></div>
+    ${seg([['MONTH', 'Mois'], ['WEEK', 'Semaine'], ['DAY', 'Jour'], ['TASKS', 'Tâches']], view, `A.view.bind(null,'${p}')`, acc)}<div style="height:12px"></div>${body}</div>`;
+}
+function dayList(p, d, events, tasks, confKeys) {
+  const occ = DP.onDay(events, d), dt = tasks.filter(x => x.due === d);
+  if (!occ.length && !dt.length) return `<button class="card" style="width:100%" onclick="A.quick('${p}','${d}')">${empty('Rien de prévu — touchez pour ajouter')}</button>`;
+  return `<div class="stack">${occ.map(o => evCard(o, { conflict: confKeys.has(o.key) })).join('')}${dt.length ? `<div class="card" style="padding:8px">${dt.map(taskRow).join('')}</div>` : ''}</div>`;
+}
+function workCard(ws) {
+  const st = DP.weekStats(D.events, D.tasks, S(), ws, DP.todayIso()), max = Math.max(60, ...st.workedPerDay.map(x => x[1])), t = DP.todayIso();
+  return `<div class="card" style="margin-top:10px"><div class="row" style="align-items:flex-end"><div class="grow"><div class="small muted">Heures pro cette semaine</div><div style="font-size:22px;font-weight:700">${DP.dur(st.worked)}</div></div>
+    <div class="small muted">Habituel ${DP.fmt(S().workStart)}–${DP.fmt(S().workEnd)}</div></div>
+    <div class="bars" style="height:70px;margin-top:10px">${st.workedPerDay.map(([d, m]) => `<div><i style="height:${Math.max(3, 50 * m / max)}px;opacity:${d === t ? 1 : .45}"></i>${'LMMJVSD'[DP.dow(d) - 1]}</div>`).join('')}</div></div>`;
+}
+function routinesCard(events) {
+  const r = events.filter(e => (e.recurrence && e.recurrence !== 'NONE') || e.kind === 'ROUTINE');
+  if (!r.length) return '';
+  return `<div class="card" style="margin-top:10px"><div class="row"><span style="color:var(--perso)">${ic('repeat', 18)}</span><b>Routines & habitudes</b></div>
+    <div class="chips scroll" style="margin-top:8px">${r.map(e => `<button class="chip" onclick="A.editEvent('${e.id}')">${esc(e.title)} · ${DP.fmt(e.start)} · ${RECS[e.recurrence].toLowerCase()}</button>`).join('')}</div></div>`;
+}
+function taskList(tasks, planner, showProjects) {
+  const t = DP.todayIso(), f = U.taskFilter;
+  const projects = [...new Set(tasks.map(x => x.project).filter(Boolean))];
+  const list = DP.taskView(tasks, f, t).filter(x => !U.project || x.project === U.project);
+  const labels = { TODAY: "Aujourd'hui", UPCOMING: 'À venir', OVERDUE: 'En retard', DONE: 'Terminées' };
+  return `${chips(Object.keys(labels).map(k => [k, `${labels[k]} (${DP.taskView(tasks, k, t).length})`]), f, 'A.taskFilter', planner ? col(planner) : null, true)}
+    ${showProjects && projects.length ? `<div style="height:8px"></div>${chips([[null, 'Tous les projets'], ...projects.map(x => [x, esc(x)])], U.project, 'A.project', null, true)}` : ''}
+    <div class="card" style="padding:8px;margin-top:10px">${list.map(taskRow).join('') || empty(f === 'OVERDUE' ? 'Aucune tâche en retard' : 'Aucune tâche')}</div>
+    <button class="card" style="width:100%;margin-top:10px;text-align:left;color:${planner ? col(planner) : 'var(--perso)'};font-weight:600" onclick="A.newTask('${planner || 'PERSO'}',${f === 'TODAY' ? `'${t}'` : 'null'})">+ Nouvelle tâche</button>`;
+}
+
+// ---------------------------------------------------------- Grille horaire
+function timeGrid(days, occ, confKeys, free, hh, planner) {
+  const sh = 6, eh = 24, t = DP.todayIso(), nm = DP.nowMin(), y = m => (m - sh * 60) / 60 * hh, w = 100 / days.length;
+  const allDay = occ.filter(o => o.allDay); occ = occ.filter(o => !o.allDay);
+  const lanes = assignLanes(occ);
+  const banner = allDay.length ? `<div class="grid-head" style="grid-template-columns:repeat(${days.length},1fr);gap:2px;margin-bottom:4px">${days.map(d => `<div>${allDay.filter(o => o.date === d).map(o => `<button class="pill" style="width:100%;min-height:32px;justify-content:center;overflow:hidden;background:color-mix(in srgb,${o.ev.color || col(o.planner)} 22%,transparent);color:${o.ev.color || col(o.planner)}" onclick="A.editEvent('${o.ev.id}')" aria-label="${esc(o.ev.title)}, ${DP.fullDate(d)}">${ic('leave', 14)}${days.length > 1 ? '' : ' ' + esc(o.ev.title)}</button>`).join('')}</div>`).join('')}</div>` : '';
+  let html = days.length > 1 ? `<div class="grid-head" style="grid-template-columns:repeat(${days.length},1fr)">${days.map(d => `<div>${DP.JOURS[DP.dow(d) - 1][0].toUpperCase()}<br><b class="${d === t ? 'today' : ''}">${DP.fromIso(d).getDate()}</b></div>`).join('')}</div>` : '';
+  html += banner;
+  html += `<div class="grid-wrap" data-h="${hh}" style="height:calc(100dvh - ${days.length > 1 ? 330 : 290}px);min-height:380px"><div class="grid" style="height:${(eh - sh) * hh}px">`;
+  for (let h = sh; h < eh; h++) html += `<div class="hour" style="top:${(h - sh) * hh}px"><span>${String(h).padStart(2, '0')}:00</span></div>`;
+  days.forEach((d, i) => {
+    html += `<div class="col" style="left:${i * w}%;width:${w}%" onclick="A.gridTap(event,'${d}',${hh},'${planner}')">`;
+    free.filter(s => s.date === d).forEach(s => html += `<div class="free" style="top:${y(s.start)}px;height:${y(s.end) - y(s.start)}px;left:2px;right:2px"></div>`);
+    occ.filter(o => o.date === d).forEach(o => {
+      const [lane, n] = lanes[o.key] || [0, 1], c = o.ev.color || col(o.planner), top = y(Math.max(o.start, sh * 60)), ht = Math.max(18, y(Math.min(o.end, eh * 60)) - top) - 2;
+      html += `<div class="blk ${confKeys.has(o.key) ? 'conflict' : ''}" style="--c:${c};background:color-mix(in srgb,${c} 26%,var(--card));top:${top}px;height:${ht}px;left:calc(${lane * 100 / n}% + 2px);width:calc(${100 / n}% - 4px);font-size:${days.length > 1 ? 10 : 13}px" onclick="event.stopPropagation();A.editEvent('${o.ev.id}','${o.date}')">${confKeys.has(o.key) ? `<span class="warn" aria-label="Conflit">${ic('warn', 12)}</span>` : ''}${esc(o.ev.title)}${days.length === 1 && ht > 34 ? `<div class="muted" style="font-weight:400">${DP.fmt(o.start)} – ${DP.fmt(o.end)}</div>` : ''}</div>`;
+    });
+    if (d === t && nm >= sh * 60) html += `<div class="now" style="top:${y(nm)}px;left:0;right:0"></div>`;
+    html += '</div>';
+  });
+  return html + '</div></div>';
+}
+function assignLanes(occ) {
+  const res = {}, byDay = {};
+  occ.forEach(o => (byDay[o.date] = byDay[o.date] || []).push(o));
+  Object.values(byDay).forEach(day => {
+    day.sort((a, b) => a.start - b.start);
+    let group = [], gEnd = -1;
+    const flush = () => { const ends = [], l = {}; group.forEach(o => { let i = ends.findIndex(e => e <= o.start); if (i < 0) { ends.push(o.end); i = ends.length - 1; } else ends[i] = o.end; l[o.key] = i; }); group.forEach(o => res[o.key] = [l[o.key], ends.length]); group = []; };
+    day.forEach(o => { if (o.start >= gEnd && group.length) flush(); group.push(o); gEnd = Math.max(gEnd, o.end); });
+    if (group.length) flush();
+  });
+  return res;
+}
+
+// ---------------------------------------------------------- Vue combinée
+function Combined() {
+  const st = S(), t = DP.todayIso(), nm = DP.nowMin();
+  const ws = DP.addDays(DP.weekStart(t, st.firstDay), 7 * U.cWeek), we = DP.addDays(ws, 6), days = [...Array(7)].map((_, i) => DP.addDays(ws, i));
+  const all = DP.expand(D.events, ws, we), occ = U.cFilter === 'ALL' ? all : all.filter(o => o.planner === U.cFilter);
+  const conflicts = DP.detect(D.events, D.tasks, st, ws, we);
+  const free = U.showFree ? days.flatMap(d => DP.freeSlots(d, all.filter(o => o.date === d), st, 60, d === t ? nm : null)).filter(s => s.date >= t) : [];
+  const head = `<h1 style="margin-bottom:4px">Vue combinée</h1>${period(`${DP.shortDate(ws)} – ${DP.shortDate(we)}`, 'A.cWeek(-1)', 'A.cWeek(1)', 'A.cWeek(0)')}
+    <div class="chips scroll">${[['ALL', 'Tout', 'var(--text)'], ['PERSO', 'Perso', 'var(--perso)'], ['PRO', 'Pro', 'var(--pro)']].map(([k, l, c]) => `<button class="chip ${U.cFilter === k ? 'on' : ''}" style="--acc:${c}" aria-pressed="${U.cFilter === k}" onclick="A.cFilter('${k}')">${k !== 'ALL' ? `<span class="dot" style="background:${c}"></span>` : ''}${l}</button>`).join('')}
+    <button class="chip ${U.showFree ? 'on' : ''}" style="--acc:var(--ok)" onclick="A.toggle('showFree')">Créneaux libres</button>
+    <button class="chip ${U.bilan ? 'on' : ''}" onclick="A.toggle('bilan')">${conflicts.some(c => c.severe) ? `<span style="color:var(--danger)">${ic('warn', 16)}</span>` : ''}Bilan</button></div><div style="height:8px"></div>`;
+  if (U.bilan) {
+    const sum = p => all.filter(o => o.planner === p).reduce((a, o) => a + o.end - o.start, 0), pe = sum('PERSO'), pr = sum('PRO'), tot = Math.max(1, pe + pr);
+    const freeTot = days.reduce((a, d) => a + Math.max(0, st.dayEnd - st.dayStart - DP.busy(all.filter(o => o.date === d))), 0);
+    const leg = (c, l, v) => `<div class="row" style="padding:3px 0"><span class="dot" style="background:${c}"></span><span class="grow">${l}</span><b>${v}</b></div>`;
+    return `<div class="fade">${head}<div class="stack"><div class="card"><b>Répartition de la semaine</b>
+      <div class="bar" style="background:var(--card2);height:10px;margin:10px 0"><i style="flex:${pe / tot};background:var(--perso)"></i><i style="flex:${pr / tot};background:var(--pro)"></i></div>
+      ${leg('var(--perso)', 'Personnel', DP.dur(pe))}${leg('var(--pro)', 'Professionnel', DP.dur(pr))}${leg('var(--ok)', 'Temps libre estimé', DP.dur(freeTot))}</div>
+      ${conflicts.length ? conflicts.map(confCard).join('') : `<div class="card" style="color:var(--ok)">Aucun conflit cette semaine ✓</div>`}
+      ${free.length ? `<div class="card"><b>Créneaux libres (≥ 1 h)</b>${Object.entries(free.reduce((g, s) => ((g[s.date] = g[s.date] || []).push(s), g), {})).map(([d, l]) => `<div style="margin-top:6px"><span class="muted">${DP.shortDate(d)} :</span> ${l.map(s => `${DP.fmt(s.start)}–${DP.fmt(s.end)}`).join(' · ')}</div>`).join('')}</div>` : ''}</div></div>`;
+  }
+  const sev = conflicts.filter(c => c.severe).length;
+  return `<div class="fade">${head}${sev ? `<div class="conf" style="--c:var(--danger);padding:9px 12px;margin-bottom:8px"><span style="color:var(--danger)">${ic('warn', 18)}</span><span class="small">${sev} conflit(s) entouré(s) en rouge — voir « Bilan »</span></div>` : ''}
+    ${timeGrid(days, occ, new Set(conflicts.flatMap(c => c.keys)), free, 48, U.cFilter === 'PRO' ? 'PRO' : 'PERSO')}</div>`;
+}
+
+// ---------------------------------------------------------- Écrans secondaires
+const backHead = t => `<div class="row" style="margin-bottom:10px"><button class="icon-btn" onclick="A.sub(null)" aria-label="Retour">${ic('back')}</button><h1 style="font-size:23px">${t}</h1></div>`;
+function Search() {
+  const q = DP.norm(U.q.trim()), t = DP.todayIso();
+  const m = (...f) => q && f.some(x => DP.norm(x || '').includes(q));
+  const ev = D.events.filter(e => (!U.qType || e.planner === U.qType) && m(e.title, e.desc, e.category, e.project)).sort((a, b) => Math.abs(DP.diffDays(t, a.date)) - Math.abs(DP.diffDays(t, b.date)));
+  const tk = D.tasks.filter(x => (!U.qType || x.planner === U.qType) && m(x.title, x.desc, x.category, x.project));
+  return `<div class="fade">${backHead('Recherche')}<input id="q" aria-label="Rechercher" value="${esc(U.q)}" placeholder="Titre, catégorie, projet…" oninput="A.search(this.value)" autofocus>
+    <div style="height:8px"></div>${chips([[null, 'Tout'], ['PERSO', 'Personnel'], ['PRO', 'Professionnel']], U.qType, 'A.qType', null, true)}
+    <div id="results" style="margin-top:10px">${!q ? empty('Recherchez dans tous vos plannings') : !ev.length && !tk.length ? empty(`Aucun résultat pour « ${esc(U.q)} »`) : ''}
+    ${ev.length ? `<h2>Événements (${ev.length})</h2><div class="stack">${ev.map(e => evCard(DP.occ(e, e.date), { showDate: true })).join('')}</div>` : ''}
+    ${tk.length ? `<h2>Tâches (${tk.length})</h2><div class="card" style="padding:8px">${tk.map(taskRow).join('')}</div>` : ''}</div></div>`;
+}
+function Stats() {
+  const st = S(), t = DP.todayIso(), ws = DP.addDays(DP.weekStart(t, st.firstDay), 7 * U.statsWeek);
+  const s = DP.weekStats(D.events, D.tasks, st, ws, t), prev = DP.weekStats(D.events, D.tasks, st, DP.addDays(ws, -7), t);
+  const diff = s.worked - prev.worked, max = Math.max(60, ...s.workedPerDay.map(x => x[1]));
+  const tile = (l, v, c, sub) => `<div class="grow" style="border-radius:22px;padding:16px;background:color-mix(in srgb,${c} 12%,transparent)"><div class="small row" style="gap:6px;color:color-mix(in srgb,${c} 72%,var(--ink-mix));font-weight:600"><span class="dot" style="background:${c}"></span>${l}</div><div style="font-size:21px;font-weight:700;margin-top:4px">${v}</div>${sub ? `<div class="small muted">${sub}</div>` : ''}</div>`;
+  const topMax = Math.max(1, ...s.topCats.map(x => x[1]));
+  return `<div class="fade">${backHead('Statistiques')}${period('Semaine du ' + DP.shortDate(ws), 'A.statsWeek(-1)', 'A.statsWeek(1)', 'A.statsWeek(0)')}
+    <div class="row" style="align-items:stretch">${tile('Personnel', DP.dur(s.perso), 'var(--perso)')}${tile('Professionnel', DP.dur(s.pro), 'var(--pro)')}</div>
+    <div class="row" style="align-items:stretch;margin-top:10px">${tile('Temps libre estimé', DP.dur(s.free), 'var(--ok)')}${tile('Heures travaillées', DP.dur(s.worked), 'var(--pro)', diff === 0 ? '= semaine passée' : `${diff > 0 ? '+' : '−'}${DP.dur(Math.abs(diff))} vs sem. passée`)}</div>
+    <div class="card" style="margin-top:10px"><b>Heures travaillées par jour</b><div class="bars" style="margin-top:12px">${s.workedPerDay.map(([d, m]) => `<div>${m ? DP.fmt(m) : ''}<i style="height:${Math.max(3, 100 * m / max)}px;opacity:${d === t ? 1 : .45}"></i>${DP.JOURS[DP.dow(d) - 1].slice(0, 2)}</div>`).join('')}</div></div>
+    <div class="card" style="margin-top:10px"><b>Tâches</b>${[['Terminées cette semaine', s.tasksDone], ['En cours', s.tasksOpen], ['En retard', s.tasksOverdue]].map(([l, v]) => `<div class="row" style="padding:4px 0"><span class="grow">${l}</span><b style="${l === 'En retard' && v ? 'color:var(--danger)' : ''}">${v}</b></div>`).join('')}</div>
+    ${s.topCats.length ? `<div class="card" style="margin-top:10px"><b>Catégories les plus présentes</b>${s.topCats.map(([n, m]) => `<div class="row" style="margin-top:8px"><span style="width:110px" class="small">${esc(n)}</span><div class="grow bar" style="background:var(--card2);height:10px"><i style="width:${100 * m / topMax}%;background:var(--perso)"></i></div><span class="small" style="width:60px;text-align:right">${DP.dur(m)}</span></div>`).join('')}</div>` : ''}
+    <div style="margin-top:10px">${leaveCard()}</div>
+    <p class="small muted">Calculé localement sur votre appareil.</p></div>`;
+}
+function AllTasks() {
+  const p = U.allTasksPlanner;
+  return `<div class="fade">${backHead('Toutes les tâches')}${chips([[null, 'Les deux'], ['PERSO', 'Personnel'], ['PRO', 'Professionnel']], p, 'A.allTasksPlanner', null, true)}<div style="height:8px"></div>
+    ${taskList(D.tasks.filter(x => !p || x.planner === p), p, true)}</div>`;
+}
+
+// ---------------------------------------------------------- Paramètres
+function Settings() {
+  const s = S(), sw = (k, label, sub) => `<div class="row" style="padding:7px 0"><div class="grow">${label}${sub ? `<div class="small muted">${sub}</div>` : ''}</div><button class="switch ${s[k] ? 'on' : ''}" role="switch" aria-checked="${!!s[k]}" onclick="A.set('${k}',${!s[k]})" aria-label="${esc(label)}"></button></div>`;
+  const group = (t, body) => `<div class="lbl" ${t === 'Congés & RTT' ? 'id="grp-conges"' : ''} style="margin:18px 4px 6px;text-transform:uppercase">${t}</div><div class="card">${body}</div>`;
+  const time = (k, l) => `<label class="grow"><div class="small muted" style="margin-bottom:4px">${l}</div><input type="time" value="${hhmm(s[k])}" onchange="A.setTime('${k}',this.value)"></label>`;
+  const cats = p => D.categories.filter(c => c.planner === p);
+  const catBlock = (p, l) => cats(p).length ? `<div class="lbl">${l}</div><div class="chips">${cats(p).map(c => `<span class="chip" style="display:inline-flex;align-items:center;gap:6px;background:color-mix(in srgb,${c.color} 14%,transparent);border-color:transparent"><span class="dot" style="background:${c.color}"></span>${esc(c.name)}<button class="catx" onclick="A.delCat('${c.id}')" aria-label="Supprimer la catégorie ${esc(c.name)}">${ic('x', 14)}</button></span>`).join('')}</div>` : '';
+  const notifState = !('Notification' in window) ? 'Non disponible dans ce navigateur' : Notification.permission === 'granted' ? 'Autorisées' : Notification.permission === 'denied' ? 'Bloquées dans le navigateur' : 'Pas encore autorisées';
+  return `<div class="fade"><h1>Paramètres</h1>
+  ${group('Profil', `<label class="lbl" for="pname" style="display:block;margin-top:0">Prénom</label><input id="pname" value="${esc(s.name)}" placeholder="Votre prénom" maxlength="30" onchange="A.set('name',this.value.trim())">`)}
+  ${group('Apparence', `${seg([['system', 'Système'], ['light', 'Clair'], ['dark', 'Sombre']], s.theme, "A.set.bind(null,'theme')")}
+    <div class="lbl">Couleur du planning personnel</div><div class="chips">${PALETTE.map(c => `<button class="swatch ${c === s.persoColor ? 'on' : ''}" style="background:${c}" onclick="A.set('persoColor','${c}')" aria-label="${c}"></button>`).join('')}</div>
+    <div class="lbl">Couleur du planning professionnel</div><div class="chips">${PALETTE.map(c => `<button class="swatch ${c === s.proColor ? 'on' : ''}" style="background:${c}" onclick="A.set('proColor','${c}')" aria-label="${c}"></button>`).join('')}</div>`)}
+  ${group('Semaine & horaires habituels', `<div class="lbl" style="margin-top:0">Premier jour de la semaine</div>${seg([[1, 'Lundi'], [7, 'Dimanche'], [6, 'Samedi']], s.firstDay, "A.set.bind(null,'firstDay')")}
+    <div class="lbl">Horaires de travail</div><div class="row">${time('workStart', 'Début')}${time('workEnd', 'Fin')}</div>
+    <div class="lbl">Jours travaillés</div><div class="chips">${[1, 2, 3, 4, 5, 6, 7].map(d => `<button class="chip ${s.workDays.includes(d) ? 'on' : ''}" onclick="A.workDay(${d})">${DP.cap(DP.JOURS[d - 1].slice(0, 3))}</button>`).join('')}</div>
+    ${sw('workAsSlot', 'Signaler les activités perso pendant ces horaires')}
+    <div class="lbl">Journée active (calcul du temps libre)</div><div class="row">${time('dayStart', 'Début')}${time('dayEnd', 'Fin')}</div>`)}
+  ${group('Catégories', `${catBlock('PERSO', 'Personnel')}${catBlock('PRO', 'Professionnel')}${catBlock(null, 'Les deux plannings')}
+    <div class="lbl">Nouvelle catégorie</div><div class="row"><select id="newCatP" aria-label="Planning de la catégorie" style="width:120px"><option value="PERSO">Perso</option><option value="PRO">Pro</option><option value="">Les deux</option></select><input id="newCat" aria-label="Nom de la nouvelle catégorie" placeholder="Ex : Musique" class="grow"><button class="chip on" onclick="A.addCat()">Ajouter</button></div>`)}
+  ${group('Congés & RTT', `<div class="row"><label class="grow"><div class="small muted" style="margin-bottom:4px">CA par an (jours ouvrés)</div><input type="number" inputmode="numeric" min="0" max="60" value="${s.caAllowance}" onchange="A.set('caAllowance',Math.max(0,+this.value||0))"></label>
+      <label class="grow"><div class="small muted" style="margin-bottom:4px">RTT par an</div><input type="number" inputmode="numeric" min="0" max="60" value="${s.rttAllowance}" onchange="A.set('rttAllowance',Math.max(0,+this.value||0))"></label></div>
+    <div class="row" style="margin-top:10px"><label class="grow"><div class="small muted" style="margin-bottom:4px">Début de période CA</div><select onchange="A.set('caStartMonth',+this.value)">${MONTH_OPTS(s.caStartMonth)}</select></label>
+      <label class="grow"><div class="small muted" style="margin-bottom:4px">Début de période RTT</div><select onchange="A.set('rttStartMonth',+this.value)">${MONTH_OPTS(s.rttStartMonth)}</select></label></div>
+    <p class="small muted" style="margin-bottom:0">Sont décomptés vos jours travaillés habituels, hors week-ends et jours fériés.</p>`)}
+  ${group('Notifications', `<div class="row" style="padding:4px 0"><div class="grow">Notifications du navigateur<div class="small muted">${notifState}</div></div><button class="chip" onclick="A.askNotif()">Autoriser</button></div>
+    ${sw('notif', 'Activer les rappels')}
+    <div class="lbl">Rappel par défaut des nouveaux événements</div>${chips(REMS.map(r => [r, remLabel(r)]), s.defReminder, "A.set.bind(null,'defReminder')")}
+    ${sw('dailySummary', 'Résumé du jour', 'Affiché à la première ouverture de la journée')}
+    <p class="small muted">Sur le web, les rappels s'affichent tant que la page est ouverte (onglet ou appli ajoutée à l'écran d'accueil). Pour des rappels même appli fermée, utilisez la version Android.</p>`)}
+  ${group('Confidentialité', `${sw('hideDetails', 'Masquer les détails dans les notifications')}
+    <p class="small muted">Toutes vos données restent sur cet appareil, dans le navigateur. Aucun serveur, aucun compte, aucune IA en ligne.</p>
+    <button class="btn ghost danger" onclick="A.wipe()">Effacer tous les événements et tâches</button>`)}
+  ${group('Sauvegarde & données', `<p class="small" id="syncStatus" style="margin-top:0">${SYNC.label()}</p><p class="small muted">Exportez de temps en temps une copie. Le fichier JSON est compatible avec la version Android.</p>
+    <div class="row"><button class="btn ghost" onclick="A.export()">Exporter</button><button class="btn ghost" onclick="document.getElementById('importFile').click()">Importer</button></div>`)}
+  <p class="small muted" style="text-align:center;margin-top:18px">Dual Planner web 0.2 · sans IA en ligne</p></div>`;
+}
+
+// ---------------------------------------------------------- Feuilles modales
+let SH = null; // état de la feuille ouverte
+let opener = null;
+function openSheet(html) {
+  const host = document.getElementById('sheetHost');
+  if (!host.querySelector('.sheet')) opener = document.activeElement;
+  host.innerHTML = `<div class="scrim" onclick="A.close()"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Édition"><div class="grab"></div><div id="sheetBody">${html}</div></div>`;
+  document.getElementById('app').setAttribute('aria-hidden', 'true');
+  requestAnimationFrame(() => {
+    host.querySelectorAll('.scrim,.sheet').forEach(e => e.classList.add('show'));
+    const first = host.querySelector('.sheet input:not([type=date]):not([type=time]), .sheet button');
+    if (first) first.focus({ preventScroll: true });
+  });
+}
+function closeSheet() {
+  const host = document.getElementById('sheetHost');
+  host.querySelectorAll('.scrim,.sheet').forEach(e => e.classList.remove('show'));
+  setTimeout(() => { if (!SH) host.innerHTML = ''; }, 250);
+  SH = null;
+  document.getElementById('app').removeAttribute('aria-hidden');
+  if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+  opener = null;
+}
+// Garde le focus clavier dans la feuille ouverte (Tab / Maj+Tab).
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || !SH) return;
+  const f = [...document.querySelectorAll('.sheet button:not([disabled]), .sheet input, .sheet select, .sheet textarea')].filter(x => x.offsetParent);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+const catOptions = p => D.categories.filter(c => !p || !c.planner || c.planner === p).map(c => c.name);
+
+// ---- Saisie rapide
+const EXAMPLES = ['Foot mercredi à 19h', 'Rendez-vous dentiste jeudi à 14h30', 'Je travaille lundi de 9h45 à 16h30', 'Congés du 24 au 31 décembre', 'Courses samedi matin', 'Réunion pro vendredi de 10h à 11h', 'Penser à appeler la banque demain'];
+function openQuick(planner = null, date = null) {
+  SH = { type: 'quick', text: '', o: {}, planner, date };
+  openSheet(`<div class="row"><span style="color:var(--perso)">${ic('spark')}</span><h1 style="font-size:22px">Saisie rapide</h1></div>
+    <p class="small muted" style="margin:4px 0 12px">Écrivez naturellement — tout est analysé sur votre appareil, sans IA en ligne.</p>
+    <label class="lbl" for="qtext" style="display:block;margin-top:0">Que voulez-vous planifier ?</label>
+    <input id="qtext" placeholder="Ex : Foot mercredi à 19h" autocomplete="off" oninput="A.qInput(this.value)" onkeydown="if(event.key==='Enter')A.qSave()">
+    <div id="qprev"></div>`);
+  renderQuick();
+  setTimeout(() => document.getElementById('qtext')?.focus(), 280);
+}
+function quickState() {
+  const q = SH, r = q.text.trim() ? DP.parse(q.text, DP.todayIso(), habits(), D.categories.map(c => c.name)) : null;
+  if (!r) return null;
+  const o = q.o, isTask = o.isTask ?? r.isTask, start = o.start ?? r.start;
+  const v = { r, title: o.title ?? r.title, isTask, date: o.date ?? r.date ?? q.date, start, allDay: !isTask && (o.allDay ?? r.allDay), endDate: o.endDate !== undefined ? o.endDate : r.endDate,
+    end: o.end ?? r.end ?? (start != null ? Math.min(1440, start + (r.duration || 60)) : null),
+    planner: o.planner ?? r.planner ?? q.planner, category: o.category ?? r.category ?? '', recurrence: o.recurrence ?? r.recurrence };
+  v.missing = [!v.title && 'titre', !v.planner && 'planning', !isTask && !v.date && 'date', !isTask && !v.allDay && v.start == null && 'heure'].filter(Boolean);
+  if (v.allDay) { v.start = 0; v.end = 1440; if (v.endDate && v.date && v.endDate < v.date) v.endDate = null; }
+  v.ok = !v.missing.length && (isTask || v.end > v.start);
+  return v;
+}
+function renderQuick() {
+  const el = document.getElementById('qprev'); if (!el) return;
+  const v = quickState(), t = DP.todayIso();
+  if (!v) {
+    const h = Object.values(habits()).sort((a, b) => b.count - a.count).slice(0, 6);
+    el.innerHTML = `${h.length ? `<div class="lbl">Vos habitudes</div><div class="chips">${h.map(x => `<button class="chip" onclick="A.qFill(${esc(JSON.stringify(x.title + ' '))})"><span style="color:${col(x.planner)}">${ic('history', 14)}</span> ${esc(x.title)} · ${DP.fmt(x.usualStart)}</button>`).join('')}</div>` : ''}
+      <div class="lbl">Exemples</div><div class="chips">${EXAMPLES.map(e => `<button class="chip" onclick="A.qFill(${esc(JSON.stringify(e))})">${e}</button>`).join('')}</div>
+      <button class="btn ghost" style="margin-top:12px" onclick="A.plan(SH.planner)">${ic('calendar', 18)} Planifier pour moi (répartir du temps)</button>
+      <button class="btn" style="color:var(--perso);margin-top:4px" onclick="A.newEventAt('${SH.planner || 'PERSO'}','${SH.date || t}',540)">Ou utiliser le formulaire complet</button>`;
+    return;
+  }
+  const acc = v.planner ? col(v.planner) : 'var(--perso)', miss = f => v.missing.includes(f);
+  const draft = !v.isTask && v.ok ? { id: '__draft', leaveType: v.r.leaveType, exceptions: v.r.exceptions, title: v.title, date: v.date, endDate: v.allDay ? v.endDate : null, allDay: v.allDay, start: v.start, end: v.end, planner: v.planner, kind: v.allDay && v.r.kind !== 'LEAVE' ? 'EVENT' : v.r.kind, recurrence: v.recurrence, category: v.category } : null;
+  const conf = draft ? DP.previewConflicts(draft, D.events, D.tasks, S()) : [];
+  const cats = [...new Set(['', ...catOptions(v.planner), v.category].filter(x => x !== undefined))];
+  el.innerHTML = `<div class="preview fade" style="margin-top:14px;--acc:${acc}">
+    <div class="small muted">Aperçu${v.r.recognized.length ? ' · reconnu : ' + esc(v.r.recognized.join(' · ')) : ''}</div>
+    <div class="lbl" style="${miss('titre') ? 'color:var(--warn)' : ''}">Titre${miss('titre') ? ' · à préciser' : ''}</div>
+    <input value="${esc(v.title)}" oninput="A.qSet('title',this.value,true)">
+    <div class="lbl">Type</div>${seg([[false, 'Événement'], [true, 'Tâche']], v.isTask, "A.qSet.bind(null,'isTask')", acc)}
+    <div class="lbl" style="${miss('planning') ? 'color:var(--warn)' : ''}">Planning${miss('planning') ? ' · à préciser' : ''}</div>
+    <div class="row">${['PERSO', 'PRO'].map(p => `<button class="btn" style="height:44px;background:${v.planner === p ? `color-mix(in srgb,${col(p)} 85%,#000)` : `color-mix(in srgb,${col(p)} 15%,transparent)`};color:${v.planner === p ? '#fff' : col(p)}" onclick="A.qSet('planner','${p}')">${PL[p]}</button>`).join('')}</div>
+    <div class="lbl" style="${miss('date') || miss('heure') ? 'color:var(--warn)' : ''}">${v.isTask ? 'Échéance' : 'Quand'}${miss('date') || miss('heure') ? ' · à préciser' : ''}</div>
+    ${v.allDay ? `<div class="row"><label class="grow"><div class="small muted">Du</div><input type="date" class="${miss('date') ? 'valbtn missing' : ''}" value="${v.date || ''}" onchange="A.qSet('date',this.value||null)"></label>
+      <label class="grow"><div class="small muted">Au (inclus)</div><input type="date" value="${v.endDate || v.date || ''}" onchange="A.qSet('endDate',this.value||null)"></label></div>
+      ${v.date ? `<div class="small muted" style="margin-top:6px">${DP.diffDays(v.date, v.endDate || v.date) + 1} jour(s) · journée entière</div>` : ''}`
+    : `<div class="row"><input type="date" class="${miss('date') ? 'valbtn missing' : ''}" value="${v.date || ''}" onchange="A.qSet('date',this.value||null)">
+      <input type="time" class="${miss('heure') ? 'valbtn missing' : ''}" value="${v.start != null ? hhmm(v.start) : ''}" onchange="A.qSetStart(this.value)">
+      ${v.isTask ? '' : `<input type="time" value="${v.end != null ? hhmm(v.end) : ''}" onchange="A.qSet('end',toMin(this.value))">`}</div>`}
+    ${v.isTask ? '' : `<div class="row" style="padding:8px 0 0"><span class="grow">Journée entière / plusieurs jours</span><button class="switch ${v.allDay ? 'on' : ''}" role="switch" aria-checked="${!!v.allDay}" aria-label="Journée entière" onclick="A.qSet('allDay',${!v.allDay})"></button></div>`}
+    ${miss('heure') && v.r.suggestedStart != null ? `<button class="chip on" style="margin-top:8px;--acc:${acc}" onclick="A.qHabit()">${ic('history', 14)} D'habitude à ${DP.fmt(v.r.suggestedStart)} — appliquer</button>` : ''}
+    <div class="lbl">Catégorie</div>${chips(cats.map(c => [c, c ? esc(c) : 'Aucune']), v.category, "A.qSet.bind(null,'category')", acc)}
+    ${v.isTask || v.allDay ? '' : `<div class="lbl">Répétition</div><select onchange="A.qSet('recurrence',this.value)">${Object.entries(RECS).map(([k, l]) => `<option value="${k}" ${k === v.recurrence ? 'selected' : ''}>${l}</option>`).join('')}</select>`}
+  </div>
+  ${v.missing.length ? `<p style="color:var(--warn);margin:10px 0 0">Précisez : ${v.missing.join(', ')}.</p>` : ''}
+  <div class="stack" style="margin-top:8px">${conf.map(confCard).join('')}</div>
+  <div class="row" style="margin-top:16px;--acc:${acc}"><button class="btn ghost" style="flex:1" onclick="A.qFull()">Formulaire</button>
+    <button class="btn primary" style="flex:1.4" ${v.ok ? '' : 'disabled'} onclick="A.qSave()">${v.isTask ? 'Ajouter la tâche' : 'Ajouter'}</button></div>`;
+}
+const hhmm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const toMin = v => { if (!v) return null; const [h, m] = v.split(':').map(Number); return h * 60 + m; };
+
+// ---- Éditeur d'événement
+function openEvent(ev, occDate) {
+  const recurring = ev.recurrence && ev.recurrence !== 'NONE' && D.events.some(x => x.id === ev.id);
+  SH = { type: 'event', e: { ...ev, exceptions: [...(ev.exceptions || [])] }, isNew: !D.events.some(x => x.id === ev.id), series: recurring ? ev : null,
+    occDate: recurring && occDate ? occDate : null, scope: recurring && occDate && occDate !== ev.date ? 'ONE' : 'ALL' };
+  if (SH.scope === 'ONE') SH.e.date = occDate;
+  openSheet('<div id="evBody"></div>'); renderEvent();
+}
+function renderEvent() {
+  const e = SH.e, acc = e.color || col(e.planner), st = S();
+  const kinds = e.planner === 'PRO' ? ['EVENT', 'MEETING', 'WORK_SHIFT', 'DEADLINE', 'LEAVE'] : ['EVENT', 'APPOINTMENT', 'ROUTINE', 'LEAVE'];
+  const valid = e.title.trim() && e.end > e.start;
+  const conf = valid ? DP.previewConflicts(e, D.events, D.tasks, st) : [];
+  const sugg = e.allDay ? [] : DP.suggestSlots(D.events.filter(x => x.id !== e.id), st, e.date, Math.max(15, e.end - e.start), e.planner);
+  document.getElementById('evBody').innerHTML = `<div style="--acc:${acc}">
+    <div class="row" style="margin-bottom:12px"><span class="dot" style="background:${acc};width:11px;height:11px"></span><h1 style="font-size:22px">${SH.isNew ? 'Nouvel événement' : "Modifier l'événement"}</h1></div>
+    <label class="lbl" for="evTitle" style="display:block;margin-top:0">Titre</label><input id="evTitle" value="${esc(e.title)}" placeholder="Ex : Foot" oninput="SH.e.title=this.value;A.evRefresh()">
+    <div class="lbl">Planning</div><div class="row">${['PERSO', 'PRO'].map(p => `<button class="btn" style="height:44px;background:${e.planner === p ? `color-mix(in srgb,${col(p)} 85%,#000)` : `color-mix(in srgb,${col(p)} 15%,transparent)`};color:${e.planner === p ? '#fff' : col(p)}" onclick="A.evSet('planner','${p}')">${PL[p]}</button>`).join('')}</div>
+    ${SH.series && SH.occDate ? `<div class="lbl">Modifier</div>${seg([['ONE', `Ce ${DP.shortDate(SH.occDate).toLowerCase()}`], ['ALL', 'Toute la série']], SH.scope, 'A.evScope', acc)}
+      <p class="small muted" style="margin:6px 0 0">${SH.scope === 'ONE' ? "Les changements ne concernent que cette occurrence ; la série continue normalement." : 'Les changements s’appliquent à toutes les occurrences.'}</p>` : ''}
+    <div class="lbl">Type</div>${chips(kinds.map(k => [k, KINDS[k]]), e.kind, "A.evSet.bind(null,'kind')", acc)}
+    ${e.kind === 'LEAVE' ? leaveBlock(e) : ''}
+    <div class="row" style="padding:12px 0 0"><span class="grow">Journée entière / plusieurs jours</span><button class="switch ${e.allDay ? 'on' : ''}" role="switch" aria-checked="${!!e.allDay}" aria-label="Journée entière" onclick="A.evSet('allDay',${!e.allDay})"></button></div>
+    ${e.allDay ? `<div class="row" style="margin-top:8px"><label class="grow"><div class="small muted">Du</div><input type="date" value="${e.date}" onchange="A.evSet('date',this.value)"></label>
+      <label class="grow"><div class="small muted">Au (inclus)</div><input type="date" value="${e.endDate || e.date}" min="${e.date}" onchange="A.evSet('endDate',this.value)"></label></div>
+      <div class="small muted" style="margin-top:6px">${DP.diffDays(e.date, e.endDate || e.date) + 1} jour(s)</div>`
+    : `<div class="lbl">Quand</div><div class="row"><input type="date" value="${e.date}" onchange="A.evSet('date',this.value)" style="flex:1.4"><input type="time" value="${hhmm(e.start)}" onchange="A.evStart(this.value)"><input type="time" value="${hhmm(e.end)}" onchange="A.evSet('end',toMin(this.value))"></div>`}
+    ${e.end <= e.start ? `<p class="small" style="color:var(--danger)">L'heure de fin doit suivre l'heure de début.</p>` : ''}
+    ${sugg.length ? `<div class="lbl">Créneaux libres suggérés</div><div class="chips">${sugg.map(s => `<button class="chip" onclick="A.evSlot('${s.date}',${s.start})">${DP.shortDate(s.date)} ${DP.fmt(s.start)}</button>`).join('')}</div>` : ''}
+    <div id="evConf" class="stack" style="margin-top:8px">${conf.map(confCard).join('')}${conf.length ? `<p class="small muted">Rien n'est déplacé automatiquement : ajustez l'horaire si besoin.</p>` : ''}</div>
+    <div class="lbl">Catégorie</div>${chips(['', ...catOptions(e.planner)].map(c => [c, c ? esc(c) : 'Aucune']), e.category || '', "A.evSet.bind(null,'category')", acc)}
+    ${e.planner === 'PRO' ? `<div class="lbl">Projet</div><input value="${esc(e.project || '')}" placeholder="Ex : Refonte site" oninput="SH.e.project=this.value">` : ''}
+    ${e.allDay || SH.scope === 'ONE' ? '' : `<div class="lbl">Répétition</div>${chips(Object.entries(RECS), e.recurrence || 'NONE', "A.evSet.bind(null,'recurrence')", acc)}`}
+    ${!e.allDay && SH.scope === 'ALL' && e.recurrence && e.recurrence !== 'NONE' && (e.exceptions || []).length ? `<div class="lbl">Dates exclues de la série</div><div class="chips">${e.exceptions.slice().sort().map(d => `<span class="chip">${DP.shortDate(d)}<button class="catx" aria-label="Rétablir le ${DP.shortDate(d)}" onclick="A.evUnexclude('${d}')">${ic('x', 14)}</button></span>`).join('')}</div>` : ''}
+    <div class="lbl">Rappel</div>${chips(REMS.map(r => [r, remLabel(r)]), e.reminder ?? null, "A.evSet.bind(null,'reminder')", acc)}
+    <div class="lbl">Couleur</div><div class="chips"><button class="swatch ${!e.color ? 'on' : ''}" style="background:var(--card2);color:var(--text)" onclick="A.evSet('color',null)">A</button>${PALETTE.map(c => `<button class="swatch ${c === e.color ? 'on' : ''}" style="background:${c}" onclick="A.evSet('color','${c}')"></button>`).join('')}</div>
+    <div class="lbl">Description</div><textarea rows="2" oninput="SH.e.desc=this.value">${esc(e.desc || '')}</textarea>
+    ${SH.isNew ? '' : `<div class="row" style="padding:10px 0"><span class="grow">Terminé</span><button class="switch ${e.done ? 'on' : ''}" role="switch" aria-checked="${!!e.done}" aria-label="Terminé" onclick="A.evSet('done',${!e.done})"></button></div>
+      <div class="row"><button class="btn ghost" onclick="A.evMove()">${ic('swap', 18)} Vers ${e.planner === 'PERSO' ? 'Pro' : 'Perso'}</button><button class="btn ghost danger" onclick="A.evDelete()">${ic('trash', 18)} ${SH.scope === 'ONE' ? 'Supprimer ce jour' : 'Supprimer'}</button></div>`}
+    <button class="btn primary" id="evSave" style="margin-top:12px" ${valid ? '' : 'disabled'} onclick="A.evSave()">Enregistrer</button></div>`;
+}
+
+// ---- Éditeur de tâche
+function openTask(x) { SH = { type: 'task', x: { ...x }, isNew: !D.tasks.some(y => y.id === x.id) }; openSheet('<div id="tkBody"></div>'); renderTask(); }
+function renderTask() {
+  const x = SH.x, acc = col(x.planner);
+  document.getElementById('tkBody').innerHTML = `<div style="--acc:${acc}">
+    <div class="row" style="margin-bottom:12px"><span class="dot" style="background:${acc};width:11px;height:11px"></span><h1 style="font-size:22px">${SH.isNew ? 'Nouvelle tâche' : 'Modifier la tâche'}</h1></div>
+    <label class="lbl" for="tkTitle" style="display:block;margin-top:0">Titre</label><input id="tkTitle" value="${esc(x.title)}" placeholder="Ex : Appeler la banque" oninput="SH.x.title=this.value;document.getElementById('tkSave').disabled=!this.value.trim()">
+    <div class="lbl">Planning</div><div class="row">${['PERSO', 'PRO'].map(p => `<button class="btn" style="height:44px;background:${x.planner === p ? `color-mix(in srgb,${col(p)} 85%,#000)` : `color-mix(in srgb,${col(p)} 15%,transparent)`};color:${x.planner === p ? '#fff' : col(p)}" onclick="A.tkSet('planner','${p}')">${PL[p]}</button>`).join('')}</div>
+    <div class="lbl">Date limite</div><div class="row"><input type="date" value="${x.due || ''}" onchange="A.tkSet('due',this.value||null)"><input type="time" value="${x.dueMin != null ? hhmm(x.dueMin) : ''}" onchange="A.tkSet('dueMin',toMin(this.value))"></div>
+    <div class="lbl">Priorité</div>${seg(Object.entries(PRIOS), x.priority, "A.tkSet.bind(null,'priority')", acc)}
+    <div class="lbl">Catégorie</div>${chips(['', ...catOptions(x.planner)].map(c => [c, c ? esc(c) : 'Aucune']), x.category || '', "A.tkSet.bind(null,'category')", acc)}
+    ${x.planner === 'PRO' ? `<div class="lbl">Projet</div><input value="${esc(x.project || '')}" oninput="SH.x.project=this.value">` : ''}
+    <div class="lbl">Rappel</div>${chips(REMS.map(r => [r, remLabel(r)]), x.reminder ?? null, "A.tkSet.bind(null,'reminder')", acc)}
+    <div class="lbl">Sous-tâches${(x.subtasks || []).length ? ` · ${(x.subtasks || []).filter(y => y.done).length}/${x.subtasks.length}` : ''}</div>
+    ${(x.subtasks || []).length ? `<div class="bar" style="background:var(--card2);height:6px;margin-bottom:6px"><i style="width:${100 * x.subtasks.filter(y => y.done).length / x.subtasks.length}%;background:var(--ok)"></i></div>` : ''}
+    <div>${(x.subtasks || []).map((y, i) => `<div class="task ${y.done ? 'done' : ''}" style="--acc:${acc};padding:2px 0">
+      <button class="chk" role="checkbox" aria-checked="${!!y.done}" aria-label="${y.done ? 'Rouvrir' : 'Terminer'} « ${esc(y.title)} »" onclick="A.stToggle(${i})"><span class="ring">${y.done ? `<svg class="i" aria-hidden="true" style="width:14px;height:14px;stroke:#fff;stroke-width:3" viewBox="0 0 24 24">${ICONS.check}</svg>` : ''}</span></button>
+      <input class="grow t" aria-label="Sous-tâche ${i + 1}" value="${esc(y.title)}" style="background:transparent;border:0;padding:8px 4px" oninput="SH.x.subtasks[${i}].title=this.value">
+      <button class="catx" aria-label="Supprimer « ${esc(y.title)} »" onclick="A.stDel(${i})">${ic('x', 16)}</button></div>`).join('')}</div>
+    <div class="row" style="margin-top:6px"><input id="stNew" class="grow" placeholder="Ajouter une sous-tâche…" aria-label="Nouvelle sous-tâche" onkeydown="if(event.key==='Enter'){event.preventDefault();A.stAdd()}"><button class="chip" onclick="A.stAdd()">Ajouter</button></div>
+    <div class="lbl">Description</div><textarea rows="2" oninput="SH.x.desc=this.value">${esc(x.desc || '')}</textarea>
+    <div class="row" style="padding:10px 0"><span class="grow">Terminée</span><button class="switch ${x.done ? 'on' : ''}" role="switch" aria-checked="${!!x.done}" aria-label="Terminée" onclick="A.tkSet('done',${!x.done})"></button></div>
+    ${SH.isNew ? '' : `<button class="btn ghost danger" onclick="A.tkDelete()">${ic('trash', 18)} Supprimer</button>`}
+    <button class="btn primary" id="tkSave" style="margin-top:10px" ${x.title.trim() ? '' : 'disabled'} onclick="A.tkSave()">Enregistrer</button></div>`;
+}
+
+
+// ---- Congés : bloc dans l'éditeur + carte de solde
+const MONTH_OPTS = sel => ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'].map((m, i) => `<option value="${i + 1}" ${i + 1 === sel ? 'selected' : ''}>${DP.cap(m)}</option>`).join('');
+const dm = d => { const x = DP.fromIso(d); return `${x.getDate()} ${['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][x.getMonth()]} ${x.getFullYear()}`; };
+const LEAVE_TYPES = { CA: 'Congés payés', RTT: 'RTT', MALADIE: 'Maladie', AUTRE: 'Autre absence' };
+function leaveBlock(e) {
+  const type = e.leaveType || 'CA', st = S();
+  const n = DP.leaveDaysOf({ ...e, endDate: e.endDate || e.date }, st).length;
+  let info = `${n} jour(s) ouvré(s) décompté(s), week-ends et fériés exclus.`;
+  if (type === 'CA' || type === 'RTT') {
+    const bal = DP.leaveBalance(D.events.filter(x => x.id !== e.id), st, DP.todayIso())[type], after = bal.remaining - n;
+    info += ` Solde ${type} après ce congé : <b style="color:${after < 0 ? 'var(--danger)' : 'inherit'}">${after} j</b> sur ${bal.allowance}.`;
+    if (after < 0) info += ` <span style="color:var(--danger)">Dépassement de ${-after} j.</span>`;
+  }
+  return `<div class="lbl">Type d'absence</div>${chips(Object.entries(LEAVE_TYPES), type, "A.evSet.bind(null,'leaveType')")}<p class="small muted" style="margin:8px 0 0">${info}</p>`;
+}
+function leaveCard() {
+  const b = DP.leaveBalance(D.events, S(), DP.todayIso());
+  const row = x => {
+    const tot = Math.max(1, x.allowance), takenW = 100 * Math.min(x.taken, tot) / tot, planW = 100 * Math.min(x.planned, Math.max(0, tot - x.taken)) / tot;
+    return `<div style="margin-top:10px"><div class="row"><b class="grow">${x.type === 'CA' ? 'Congés payés' : 'RTT'}</b><span style="${x.remaining < 0 ? 'color:var(--danger)' : ''}"><b>${x.remaining}</b> / ${x.allowance} j restants</span></div>
+      <div class="bar" style="background:var(--card2);height:10px;margin:6px 0 4px" role="img" aria-label="${x.taken} pris, ${x.planned} prévus, ${x.remaining} restants"><i style="width:${takenW}%;background:var(--pro)"></i><i style="width:${planW}%;background:color-mix(in srgb,var(--pro) 45%,transparent)"></i></div>
+      <div class="small muted">${x.taken} pris · ${x.planned} prévus · période du ${dm(x.from)} au ${dm(x.to)}</div></div>`;
+  };
+  return `<div class="card" style="margin-top:10px"><div class="row"><span class="ink" style="--acc:var(--pro)">${ic('leave', 18)}</span><b class="grow">Compteur congés</b><button class="act ink" style="--acc:var(--pro);min-height:44px;font-weight:600" onclick="A.sub('settings-leave')">Réglages</button></div>${row(b.CA)}${row(b.RTT)}</div>`;
+}
+
+// ---- Planifier pour moi
+function openPlan(planner = 'PERSO') {
+  const t = DP.todayIso();
+  SH = { type: 'plan', p: { title: '', planner, total: 180, session: 60, period: 'WEEK', pref: 'ANY', category: '' }, removed: new Set() };
+  openSheet('<div id="planBody"></div>'); renderPlan();
+}
+function planResult() {
+  const p = SH.p, st = S(), t = DP.todayIso();
+  const to = p.period === 'WEEK' ? DP.addDays(DP.weekStart(t, st.firstDay), 6) : DP.addDays(t, p.period === 'D14' ? 13 : 6);
+  return { ...DP.planForMe({ events: D.events, st, from: t, to, total: p.total, session: p.session, planner: p.planner, pref: p.pref }), to };
+}
+function renderPlan() {
+  const p = SH.p, acc = col(p.planner), r = planResult();
+  const kept = r.sessions.filter((x, i) => !SH.removed.has(i));
+  const durOpt = [[60, '1 h'], [120, '2 h'], [180, '3 h'], [300, '5 h'], [480, '8 h']];
+  document.getElementById('planBody').innerHTML = `<div style="--acc:${acc}">
+    <div class="row" style="margin-bottom:6px"><span class="ink">${ic('calendar')}</span><h1 style="font-size:22px">Planifier pour moi</h1></div>
+    <p class="small muted" style="margin:0 0 10px">Je répartis le temps dans vos créneaux libres. Rien n'est ajouté avant votre validation.</p>
+    <label class="lbl" for="plTitle" style="display:block;margin-top:0">Quoi ?</label><input id="plTitle" value="${esc(p.title)}" placeholder="Ex : Préparer les séances" oninput="SH.p.title=this.value;A.planRefreshBtn()">
+    <div class="lbl">Planning</div><div class="row">${['PERSO', 'PRO'].map(x => `<button class="btn" style="height:44px;background:${p.planner === x ? `color-mix(in srgb,${col(x)} 85%,#000)` : `color-mix(in srgb,${col(x)} 15%,transparent)`};color:${p.planner === x ? '#fff' : col(x)}" onclick="A.planSet('planner','${x}')">${PL[x]}</button>`).join('')}</div>
+    <div class="lbl">Temps total</div>${chips(durOpt, p.total, "A.planSet.bind(null,'total')")}
+    <div class="lbl">Durée d'une séance</div>${chips([[30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h']], p.session, "A.planSet.bind(null,'session')")}
+    <div class="lbl">Quand</div>${seg([['WEEK', 'Cette semaine'], ['D7', '7 jours'], ['D14', '14 jours']], p.period, "A.planSet.bind(null,'period')", acc)}
+    <div class="lbl">Moment préféré</div>${chips([['ANY', 'Peu importe'], ['MORNING', 'Matin'], ['AFTERNOON', 'Après-midi'], ['EVENING', 'Soir']], p.pref, "A.planSet.bind(null,'pref')")}
+    <div class="lbl">Catégorie</div>${chips(['', ...catOptions(p.planner)].map(c => [c, c ? esc(c) : 'Aucune']), p.category, "A.planSet.bind(null,'category')")}
+    <h2>Proposition · ${kept.length} séance(s)</h2>
+    ${r.sessions.length ? `<div class="stack">${r.sessions.map((x, i) => SH.removed.has(i) ? '' : `<div class="ev" style="cursor:default"><span class="accent" style="background:${acc}"></span><span class="time"><b>${DP.fmt(x.start)}</b><span class="muted small">${DP.fmt(x.end)}</span></span><span class="grow"><div class="title">${esc(p.title || 'Séance')}</div><div class="small muted">${DP.relLabel(x.date, DP.todayIso())}</div></span><button class="catx" aria-label="Retirer la séance du ${DP.shortDate(x.date)}" onclick="A.planRemove(${i})">${ic('x', 18)}</button></div>`).join('')}</div>` : `<div class="card">${empty('Aucun créneau libre ne convient sur cette période.')}</div>`}
+    ${r.missing ? `<div class="conf" style="--c:var(--warn);margin-top:10px"><span style="color:var(--warn)">${ic('warn', 20)}</span><div>Il manque <b>${DP.dur(r.missing)}</b> : pas assez de créneaux libres. Essayez « 14 jours », un autre moment ou des séances plus courtes.</div></div>` : ''}
+    <button class="btn primary" id="planSave" style="margin-top:14px" ${kept.length && p.title.trim() ? '' : 'disabled'} onclick="A.planSave()">Ajouter ${kept.length} séance(s) au planning</button></div>`;
+}
+
+const newEvent = (planner, date, start) => ({ id: uid(), title: '', desc: '', date, endDate: null, allDay: false, start, end: Math.min(1440, start + 60), category: '', planner, kind: 'EVENT', color: null, reminder: S().defReminder, recurrence: 'NONE', project: '', done: false });
+const newTask = (planner, due) => ({ id: uid(), title: '', desc: '', subtasks: [], due, dueMin: null, priority: 'MEDIUM', category: '', planner, done: false, reminder: due ? S().defReminder : null, project: '' });
+
+// ---------------------------------------------------------- Actions
+const A = {
+  tab(k) { U.tab = k; U.sub = null; render(); scrollTo(0, 0); },
+  plan(p) { openPlan(p || (U.tab === 'PRO' ? 'PRO' : 'PERSO')); },
+  planSet(k, v) { SH.p[k] = v; if (k !== 'category') SH.removed = new Set(); if (k === 'planner') SH.p.category = ''; renderPlan(); },
+  planRemove(i) { SH.removed.add(i); renderPlan(); },
+  planRefreshBtn() { const b = document.getElementById('planSave'), r = planResult(); if (b) b.disabled = !(SH.p.title.trim() && r.sessions.some((x, i) => !SH.removed.has(i))); },
+  planSave() {
+    const p = SH.p, r = planResult(), ids = [];
+    r.sessions.forEach((x, i) => {
+      if (SH.removed.has(i)) return;
+      const e = { ...newEvent(p.planner, x.date, x.start), end: x.end, title: p.title.trim(), category: p.category };
+      ids.push(e.id); D.events.push(e);
+    });
+    save(); closeSheet(); render();
+    toast(`${ids.length} séance(s) « ${p.title.trim()} » ajoutée(s)`, () => { D.events = D.events.filter(e => !ids.includes(e.id)); });
+  },
+  sub(k) { if (k === 'settings-leave') { U.tab = 'settings'; U.sub = null; render(); setTimeout(() => document.getElementById('grp-conges')?.scrollIntoView({ block: 'start' }), 50); return; } U.sub = k; render(); scrollTo(0, 0); },
+
+  fab() { if (U.tab === 'PERSO' || U.tab === 'PRO') { if (U.view[U.tab] === 'TASKS') A.newTask(U.tab, DP.todayIso()); else openQuick(U.tab, U.sel[U.tab]); } else openQuick(); },
+  quick(p = null, d = null) { openQuick(p, d); },
+  close() { closeSheet(); },
+  view(p, v) { U.view[p] = v; render(); },
+  select(p, d) { U.sel[p] = d; render(); },
+  shift(p, n) { U.sel[p] = DP.addDays(U.sel[p], n); render(); },
+  month(p, n) { U.month[p] = DP.addMonths(U.month[p], n); render(); },
+  goToday(p) { U.sel[p] = U.month[p] = DP.todayIso(); render(); },
+  taskFilter(f) { U.taskFilter = f; render(); }, project(p) { U.project = p; render(); },
+  cWeek(n) { U.cWeek = n === 0 ? 0 : U.cWeek + n; render(); }, cFilter(f) { U.cFilter = f; render(); },
+  toggle(k) { U[k] = !U[k]; render(); },
+  statsWeek(n) { U.statsWeek = n === 0 ? 0 : U.statsWeek + n; render(); },
+  allTasksPlanner(p) { U.allTasksPlanner = p; render(); },
+  qType(p) { U.qType = p; render(); const q = document.getElementById('q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); },
+  search(v) { U.q = v; const tmp = document.createElement('div'); tmp.innerHTML = Search(); document.getElementById('results').innerHTML = tmp.querySelector('#results').innerHTML; },
+  gridTap(ev, d, hh, p) { const r = ev.currentTarget.getBoundingClientRect(); const m = 360 + Math.floor((ev.clientY - r.top) / hh * 60 / 15) * 15; openEvent(newEvent(p === 'PRO' ? 'PRO' : 'PERSO', d, Math.max(0, Math.min(1380, m)))); },
+  newEventAt(p, d, start) { openEvent(newEvent(p, d, start)); },
+  newTask(p, due) { openTask(newTask(p, due)); },
+  editEvent(id, date) { const e = D.events.find(x => x.id === id); if (e) openEvent(e, date); },
+  editTask(id) { const x = D.tasks.find(y => y.id === id); if (x) openTask(x); },
+  toggleTask(id) {
+    const x = D.tasks.find(y => y.id === id); x.done = !x.done; x.doneAt = x.done ? Date.now() : null; save(); render();
+    if (x.done) toast(`« ${x.title} » terminée`, () => { x.done = false; x.doneAt = null; });
+  },
+
+  // Saisie rapide
+  qInput(v) { SH.text = v; SH.o = {}; renderQuick(); },
+  qFill(v) { const i = document.getElementById('qtext'); i.value = v; A.qInput(v); i.focus(); },
+  qSet(k, v, noRender) { SH.o[k] = v; if (!noRender) renderQuick(); else { const s = quickState(); const b = document.querySelector('#qprev .btn.primary'); if (b) b.disabled = !s.ok; } },
+  qSetStart(v) { const m = toMin(v), s = quickState(); SH.o.start = m; if (m != null && (SH.o.end == null || SH.o.end <= m)) SH.o.end = Math.min(1440, m + (s.r.duration || 60)); renderQuick(); },
+  qHabit() { const s = quickState(); SH.o.start = s.r.suggestedStart; SH.o.end = Math.min(1440, s.r.suggestedStart + (s.r.duration || 60)); renderQuick(); },
+  qFull() {
+    const v = quickState(), p = v.planner || 'PERSO';
+    if (v.isTask) openTask({ ...newTask(p, v.date), title: v.title, dueMin: v.start, category: v.category });
+    else openEvent({ ...newEvent(p, v.date || DP.todayIso(), v.start ?? 540), title: v.title, end: v.end ?? ((v.start ?? 540) + 60), category: v.category, kind: v.allDay && v.r.kind !== 'LEAVE' ? 'EVENT' : v.r.kind, recurrence: v.allDay ? 'NONE' : v.recurrence, allDay: v.allDay, endDate: v.allDay ? v.endDate : null });
+  },
+  qSave() {
+    const v = quickState(); if (!v || !v.ok) return;
+    if (v.isTask) D.tasks.push({ ...newTask(v.planner, v.date), title: v.title, dueMin: v.start, category: v.category });
+    else D.events.push({ ...newEvent(v.planner, v.date, v.start), title: v.title, end: v.end, category: v.category, kind: v.allDay && v.r.kind !== 'LEAVE' ? 'EVENT' : v.r.kind,
+      recurrence: v.allDay ? 'NONE' : v.recurrence, allDay: v.allDay, endDate: v.allDay && v.endDate > v.date ? v.endDate : null, reminder: v.allDay ? null : S().defReminder,
+      leaveType: v.r.leaveType || null, exceptions: v.r.exceptions || [] });
+    save(); closeSheet(); render(); toast(`${v.isTask ? 'Tâche ajoutée' : 'Ajouté'} au planning ${PL[v.planner].toLowerCase()}`);
+  },
+
+  // Événement
+  evSet(k, v) {
+    const e = SH.e; e[k] = v;
+    if (k === 'planner') { e.category = e.kind === 'LEAVE' ? 'Congés' : ''; if (!['EVENT', 'LEAVE'].includes(e.kind)) e.kind = 'EVENT'; }
+    if (k === 'kind' && v === 'LEAVE') { e.allDay = true; e.category = 'Congés'; e.leaveType = e.leaveType || 'CA'; if (!e.title.trim()) e.title = 'Congés'; }
+    if (k === 'allDay' || (k === 'kind' && v === 'LEAVE')) {
+      if (e.allDay) { e._s = e.start; e._e = e.end; e.start = 0; e.end = 1440; e.recurrence = 'NONE'; e.reminder = null; }
+      else { e.start = e._s ?? 540; e.end = e._e ?? 600; e.endDate = null; if (e.kind === 'LEAVE') e.kind = 'EVENT'; }
+    }
+    if (e.allDay && e.endDate && e.endDate < e.date) e.endDate = e.date;
+    renderEvent();
+  },
+  evStart(v) { const m = toMin(v); if (m == null) return; const d = SH.e.end - SH.e.start; SH.e.start = m; SH.e.end = Math.min(1440, m + Math.max(15, d)); renderEvent(); },
+  evSlot(d, s) { const len = SH.e.end - SH.e.start; SH.e.date = d; SH.e.start = s; SH.e.end = s + len; renderEvent(); },
+  evRefresh() { const b = document.getElementById('evSave'); if (b) b.disabled = !(SH.e.title.trim() && SH.e.end > SH.e.start); },
+  evScope(v) {
+    SH.scope = v;
+    SH.e.date = v === 'ONE' ? SH.occDate : SH.series.date;
+    renderEvent();
+  },
+  evUnexclude(d) { SH.e.exceptions = SH.e.exceptions.filter(x => x !== d); renderEvent(); },
+  evSave() {
+    const e = { ...SH.e, title: SH.e.title.trim() }, i = D.events.findIndex(x => x.id === e.id);
+    delete e._s; delete e._e; if (!e.allDay || !(e.endDate > e.date)) e.endDate = null;
+    if (SH.scope === 'ONE') {
+      // Occurrence modifiée seule : on l'exclut de la série et on crée un événement indépendant.
+      const before = D.events[i], one = { ...e, id: uid(), recurrence: 'NONE', exceptions: [] }, occ = SH.occDate;
+      D.events[i] = { ...before, exceptions: [...new Set([...(before.exceptions || []), occ])] };
+      D.events.push(one);
+      save(); closeSheet(); render();
+      toast(`Seul le ${DP.shortDate(occ).toLowerCase()} a été modifié`, () => { D.events[D.events.findIndex(x => x.id === before.id)] = before; D.events = D.events.filter(x => x.id !== one.id); });
+      return;
+    }
+    if (i >= 0) D.events[i] = e; else D.events.push(e);
+    save(); closeSheet(); render();
+    const bal = e.kind === 'LEAVE' && ['CA', 'RTT'].includes(e.leaveType || 'CA') ? DP.leaveBalance(D.events, S(), DP.todayIso())[e.leaveType || 'CA'] : null;
+    toast(bal ? `Enregistré · ${bal.type} restants : ${bal.remaining} j` : 'Enregistré');
+  },
+  evMove() {
+    const i = D.events.findIndex(x => x.id === SH.e.id), before = D.events[i];
+    const e = { ...SH.e, planner: SH.e.planner === 'PERSO' ? 'PRO' : 'PERSO', color: null, category: SH.e.kind === 'LEAVE' ? 'Congés' : '' };
+    D.events[i] = e; save(); closeSheet(); render();
+    toast(`« ${e.title} » déplacé vers le planning ${PL[e.planner].toLowerCase()}`, () => { D.events[D.events.findIndex(x => x.id === e.id)] = before; });
+  },
+  evDelete() {
+    const i = D.events.findIndex(x => x.id === SH.e.id), e = D.events[i];
+    if (SH.scope === 'ONE') {
+      const d = SH.occDate; D.events[i] = { ...e, exceptions: [...new Set([...(e.exceptions || []), d])] };
+      save(); closeSheet(); render();
+      return toast(`« ${e.title} » retiré le ${DP.shortDate(d).toLowerCase()}`, () => { D.events[D.events.findIndex(x => x.id === e.id)] = e; });
+    }
+    D.events.splice(i, 1); save(); closeSheet(); render();
+    toast(`« ${e.title} » supprimé${e.recurrence && e.recurrence !== 'NONE' ? ' (toutes les occurrences)' : ''}`, () => D.events.splice(i, 0, e));
+  },
+  undo() { if (undoFn) { undoFn(); undoFn = null; save(); render(); toast('Action annulée'); } },
+  // Tâche
+  stAdd() {
+    const inp = document.getElementById('stNew'), v = inp.value.trim(); if (!v) return inp.focus();
+    (SH.x.subtasks = SH.x.subtasks || []).push({ id: uid(), title: v, done: false }); renderTask(); document.getElementById('stNew').focus();
+  },
+  stToggle(i) { const y = SH.x.subtasks[i]; y.done = !y.done; if (SH.x.subtasks.every(z => z.done) && !SH.x.done) toast('Toutes les sous-tâches sont faites : vous pouvez cocher la tâche'); renderTask(); },
+  stDel(i) { SH.x.subtasks.splice(i, 1); renderTask(); },
+  tkSet(k, v) { SH.x[k] = v; if (k === 'planner') SH.x.category = ''; if (k === 'dueMin' && v != null && !SH.x.due) SH.x.due = DP.todayIso(); renderTask(); },
+  tkSave() {
+    const x = { ...SH.x, title: SH.x.title.trim(), doneAt: SH.x.done ? (SH.x.doneAt || Date.now()) : null }, i = D.tasks.findIndex(y => y.id === x.id);
+    if (i >= 0) D.tasks[i] = x; else D.tasks.push(x);
+    save(); closeSheet(); render(); toast('Enregistré');
+  },
+  tkDelete() {
+    const i = D.tasks.findIndex(y => y.id === SH.x.id); if (i < 0) return closeSheet();
+    const x = D.tasks[i]; D.tasks.splice(i, 1); save(); closeSheet(); render();
+    toast(`« ${x.title} » supprimée`, () => D.tasks.splice(i, 0, x));
+  },
+
+  // Réglages
+  set(k, v) { D.settings[k] = v; save(); render(); },
+  setTime(k, v) { const m = toMin(v); if (m != null) A.set(k, m); },
+  workDay(d) { const w = S().workDays; D.settings.workDays = w.includes(d) ? w.filter(x => x !== d) : [...w, d]; save(); render(); },
+  addCat() {
+    const name = document.getElementById('newCat').value.trim(), p = document.getElementById('newCatP').value || null;
+    if (!name) return; D.categories.push({ id: uid(), name, planner: p, color: PALETTE[(D.categories.length * 3) % PALETTE.length] }); save(); render();
+  },
+  delCat(id) { D.categories = D.categories.filter(c => c.id !== id); save(); render(); },
+  async askNotif() { if (!('Notification' in window)) return toast('Notifications non disponibles ici'); const r = await Notification.requestPermission(); if (r === 'granted') { D.settings.notif = true; save(); } render(); },
+  async wipe() {
+    const ok = await ask('Tout effacer ?', 'Tous les événements et toutes les tâches seront supprimés définitivement. Pensez à exporter avant.',
+      [{ label: 'Effacer tout', value: true, kind: 'ghost danger' }, { label: 'Garder mes données', value: false, kind: 'primary' }]);
+    if (ok) { D.events = []; D.tasks = []; save(); render(); toast('Données effacées'); }
+  },
+  export() {
+    // Format identique à la version Android (dates en jours depuis 1970, couleurs en entiers ARGB).
+    const ep = s => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86400000); };
+    const argb = c => c ? 0xFF000000 + parseInt(c.slice(1), 16) : null, PA = p => p === 'PRO' ? 'PROFESSIONAL' : 'PERSONAL';
+    const data = { app: 'DualPlanner', version: 1, exportedAt: Date.now(),
+      events: D.events.map(e => ({ title: e.title, description: e.desc || '', date: ep(e.date), start: e.start, end: e.end, category: e.category || '', planner: PA(e.planner), kind: e.kind || 'EVENT',
+        color: argb(e.color), reminder: e.reminder ?? null, recurrence: e.recurrence || 'NONE', recurrenceEnd: ep(e.recurrenceEnd), endDate: ep(e.endDate), allDay: !!e.allDay, leaveType: e.leaveType || null, exceptions: (e.exceptions || []).map(ep), project: e.project || '', done: !!e.done, createdAt: e.createdAt || Date.now() })),
+      tasks: D.tasks.map(x => ({ title: x.title, description: x.desc || '', due: ep(x.due), dueMinute: x.dueMin ?? null, priority: x.priority || 'MEDIUM', category: x.category || '', planner: PA(x.planner),
+        done: !!x.done, reminder: x.reminder ?? null, project: x.project || '', subtasks: (x.subtasks || []).map(y => ({ title: y.title, done: !!y.done })), completedAt: x.doneAt || null, createdAt: x.createdAt || Date.now() })),
+      categories: D.categories.map(c => ({ name: c.name, planner: c.planner ? PA(c.planner) : null, color: argb(c.color) })) };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const filename = `dual-planner-${DP.todayIso()}.json`, text = JSON.stringify(data, null, 2);
+    (async () => {
+      const dl = window.claude?.use ? await claude.use('downloads').catch(() => null) : null;
+      if (dl) {
+        try { await dl.save({ filename, data: text }); toast('Export terminé'); }
+        catch (e) { toast("Export annulé"); }
+        return;
+      }
+      try {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast('Export terminé');
+      } catch (e) {
+        try { await navigator.clipboard.writeText(text); toast('Sauvegarde copiée dans le presse-papiers'); } catch (_) { toast("Export impossible ici"); }
+      }
+    })();
+  },
+};
+
+// Import JSON (format web ou format Android)
+document.getElementById('importFile').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== 'DualPlanner') throw new Error("Ce fichier n'est pas une sauvegarde Dual Planner");
+    const P = p => p === 'PROFESSIONAL' || p === 'PRO' ? 'PRO' : 'PERSO', E2 = n => n != null && typeof n === 'number' && n < 100000 ? DP.iso(new Date(n * 86400000 + 43200000)) : n;
+    const events = (d.events || []).map(e => ({ ...newEvent(P(e.planner), E2(e.date), e.start), ...e, id: uid(), planner: P(e.planner), date: E2(e.date),
+      start: e.start, desc: e.desc ?? e.description ?? '', reminder: e.reminder ?? null, color: typeof e.color === 'number' ? '#' + (e.color & 0xFFFFFF).toString(16).padStart(6, '0') : e.color ?? null, recurrenceEnd: e.recurrenceEnd ? E2(e.recurrenceEnd) : null, endDate: e.endDate ? E2(e.endDate) : null, allDay: !!e.allDay, leaveType: e.leaveType || null, exceptions: (e.exceptions || []).map(E2) }));
+    const tasks = (d.tasks || []).map(x => ({ ...newTask(P(x.planner), null), ...x, id: uid(), planner: P(x.planner), due: E2(x.due) ?? null, desc: x.desc ?? x.description ?? '', dueMin: x.dueMin ?? x.dueMinute ?? null, subtasks: (x.subtasks || []).map(y => ({ id: uid(), title: y.title, done: !!y.done })) }));
+    const replace = await ask('Importer la sauvegarde', `${events.length} événements et ${tasks.length} tâches trouvés.`,
+      [{ label: 'Ajouter à mes données', value: false, kind: 'primary' }, { label: 'Remplacer toutes mes données', value: true, kind: 'ghost danger' }, { label: 'Annuler', value: null }]);
+    if (replace === null) return;
+    if (replace) { D.events = events; D.tasks = tasks; } else { D.events.push(...events); D.tasks.push(...tasks); }
+    const names = new Set(D.categories.map(c => c.name.toLowerCase()));
+    (d.categories || []).forEach(c => { if (!names.has(c.name.toLowerCase())) D.categories.push({ id: uid(), name: c.name, planner: c.planner ? P(c.planner) : null, color: typeof c.color === 'number' ? '#' + (c.color & 0xFFFFFF).toString(16).padStart(6, '0') : c.color }); });
+    save(); render(); toast('Import terminé');
+  } catch (e) { toast('Échec de l\'import : ' + e.message); }
+});
+
+// ---------------------------------------------------------- Rappels (tant que la page est ouverte)
+let timers = [];
+function notify(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') { toast(`Rappel : ${title} — ${body}`); return; }
+  try { new Notification(title, { body, icon: document.querySelector('link[rel=icon]').href, tag: title + body }); } catch (e) { toast(`Rappel : ${title} — ${body}`); }
+}
+function scheduleReminders() {
+  timers.forEach(clearTimeout); timers = [];
+  const st = S(); if (!st.notif) return;
+  const now = Date.now(), t = DP.todayIso(), horizon = now + 24 * 3600 * 1000;
+  const at = (d, m) => { const x = DP.fromIso(d); x.setHours(0, m, 0, 0); return x.getTime(); };
+  DP.expand(D.events, t, DP.addDays(t, 1)).forEach(o => {
+    if (o.ev.reminder == null || o.allDay) return;
+    const when = at(o.date, o.start - o.ev.reminder);
+    if (when > now && when < horizon) timers.push(setTimeout(() => notify(st.hideDetails ? 'Rappel' : o.ev.title, st.hideDetails ? `Un événement commence à ${DP.fmt(o.start)}` : `${DP.fmt(o.start)}–${DP.fmt(o.end)}${o.ev.category ? ' · ' + o.ev.category : ''}`), when - now));
+  });
+  D.tasks.filter(x => !x.done && x.due && x.reminder != null).forEach(x => {
+    const when = at(x.due, (x.dueMin ?? 540) - x.reminder);
+    if (when > now && when < horizon) timers.push(setTimeout(() => notify(st.hideDetails ? 'Tâche à faire' : x.title, 'Tâche · échéance ' + (x.dueMin != null ? DP.fmt(x.dueMin) : "aujourd'hui")), when - now));
+  });
+}
+function dailySummary() {
+  const st = S(), t = DP.todayIso();
+  if (!st.dailySummary || localStorage.getItem(KEY + '.summary') === t) return;
+  localStorage.setItem(KEY + '.summary', t);
+  const day = DP.onDay(D.events, t); if (!day.length && !D.tasks.some(x => !x.done && x.due && x.due <= t)) return;
+  setTimeout(() => toast(DP.summary(t, day, D.tasks, DP.detectDay(t, day, D.tasks, st), st, true).split('. ')[0]), 600);
+}
+
+// ---------------------------------------------------------- Démarrage
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && SH) closeSheet(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => S().theme === 'system' && render());
+setInterval(() => { if (!SH && !U.sub && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) render(); }, 60000); // la vue suit l'horloge
+render(); scheduleReminders(); dailySummary(); SYNC.start();
+</script>
+<script>
+// Installation comme application (PWA) quand la page est servie en https.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
